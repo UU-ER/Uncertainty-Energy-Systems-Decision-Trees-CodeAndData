@@ -566,6 +566,14 @@ class Stor(Technology):
                 bounds=(0, b_tec.para_size_max * discharge_rate),
             )
 
+            # Link charging and discharging capacity
+            if "charging_discharging_linked" in self.flexibility_data:
+                if self.flexibility_data["charging_discharging_linked"] > 0:
+                    b_tec.const_ratio_charge_discharge_cap = pyo.Constraint(
+                        expr=b_tec.var_capacity_charge == self.flexibility_data[
+                            "charging_discharging_linked"]
+                             * b_tec.var_capacity_discharge)
+
         return b_tec
 
     def _define_capex_parameters(self, b_tec, data: dict):
