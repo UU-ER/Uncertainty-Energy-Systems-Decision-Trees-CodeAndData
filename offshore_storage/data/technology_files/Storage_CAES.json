@@ -51,8 +51,8 @@
     "comment": "determines the flexibility of the power capacity compared to the energy capacity",
     "power_energy_ratio": "flexratio",
     "charge_rate": 0.1,
-    "discharge_rate": 0.02,
-    "charging_discharging_linked": 1,
+    "discharge_rate": 0.1,
+    "charging_discharging_linked": 0.2,
     "capex_charging_power": 982582,
     "capex_discharging_power": 0
   },
