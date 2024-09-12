@@ -1,7 +1,7 @@
 {
-  "tec_type": "CCPP",
+  "tec_type": "CONV1",
   "size_min": 0,
-  "size_max": 1,
+  "size_max": 10000,
   "size_is_int": 0,
   "size_based_on": "output",
   "decommission": 0,
@@ -17,6 +17,7 @@
   },
   "Performance": {
     "comment": "contains fitting data on unit of input, technology types and input/output carriers",
+    "performance_function_type": 1,
     "input_carrier": [
       "gas",
       "hydrogen"
@@ -25,15 +26,21 @@
     "output_carrier": [
       "electricity"
     ],
-    "emission_factor": 0.187,
-    "steam_production": "as heat",
-    "component": "OHB",
-    "nr_segments": 2,
-    "steam_turbine_generator_efficiency": 0.98,
-    "size_db": 24,
-    "size_ohb": 24,
-    "max_h2_in": 24,
-    "max_h2_in_gt": 0.05,
+    "emission_factor": 1,
+    "min_part_load": 0,
+    "performance": {
+      "in": [
+        0,
+        1
+      ],
+      "out": [
+        0,
+        0.58
+      ]
+    },
+    "max_input": {
+      "hydrogen": 0.05
+    },
     "ramping_time": -1,
     "ref_size": -1,
     "ramping_const_int": -1,
