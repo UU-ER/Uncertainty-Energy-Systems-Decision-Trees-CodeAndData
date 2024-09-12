@@ -111,7 +111,7 @@ def set_data_baseline(input_data_path, cy, distance, f_demand, f_offshore, f_sel
     carbon_cost_template.to_csv(carbon_cost_path, sep=';', index=False)
 
 
-def adapt_model(m, cy, demand_scaling, ss, os, conv_cost, conv_cap):
+def adapt_model(m, cy, demand_scaling, ss, os, conv_cost, conv_cap, em_lim):
     model = m.model[m.info_solving_algorithms["aggregation_model"]].periods["period1"]
     set_t_full = model.set_t_full
 
@@ -230,5 +230,12 @@ def adapt_model(m, cy, demand_scaling, ss, os, conv_cost, conv_cap):
         set_t_full, rule=init_size_constraint
     )
 
+    if em_lim:
+        emission_limit = em_lim
+        if model.find_component("const_emission_limit"):
+            model.del_component(model.const_emission_limit)
+        model.const_emission_limit = pyo.Constraint(
+            expr=model.var_emissions_net <= emission_limit
+        )
 
     return m

@@ -63,7 +63,8 @@ for cy in factors["cy"]:
                                     ss,
                                     os,
                                     conv_cost,
-                                    1
+                                    1,
+                                    0
                                     )
 
                     if test:

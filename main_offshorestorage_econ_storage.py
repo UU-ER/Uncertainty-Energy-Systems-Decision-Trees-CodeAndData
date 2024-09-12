@@ -75,7 +75,8 @@ for cy in factors["cy"]:
                                             ss,
                                             os,
                                             conv_cost,
-                                            conv_cap
+                                            conv_cap,
+                                            0
                                             )
 
                             if test_periods or test_loop:

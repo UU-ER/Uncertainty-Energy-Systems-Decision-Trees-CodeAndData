@@ -5,3 +5,4 @@ d;distance to shore;100;300;100;3
 cy;climate year;2000;2010;5;3
 conv_cap;capacity of conventional (% of peak load);0.1;1;0.3;4
 conv_cost;variable cost of conventional ;50;100;25;3
+emission_red;emission reduction targets;0;1;0.25;5
