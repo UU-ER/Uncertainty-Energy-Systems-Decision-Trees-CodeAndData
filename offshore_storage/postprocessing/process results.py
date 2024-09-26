@@ -7,40 +7,15 @@ from adopt_net0 import extract_datasets_from_h5group, extract_dataset_from_h5
 case = "Costs"
 
 # Path
-if case == "Emissions":
+if case == "Costs":
     root = Path("//ad.geo.uu.nl/Users/StaffUsers/6574114/EhubResults/StorageOffshore"
-         "/EmissionOptimization/")
+         "/Economics_Storage/")
 else:
     root = Path("//ad.geo.uu.nl/Users/StaffUsers/6574114/EhubResults/StorageOffshore"
-                "/CapexOptimization_sameSizes/")
+                "/Emissions/")
 
-dir = root / "Summary - Copy.xlsx"
-dir_processed = root / "Summary_processed2.xlsx"
-
-all_technologies = {
-    "onshore_Storage_Battery_CapexOptimization": ["onshore", "Battery"],
-    "onshore_Storage_CAES_CapexOptimization": ["onshore", "CAES"],
-    "onshore_Electrolyzer": ["onshore", "Electrolyzer"],
-    "offshore_Storage_Battery_CapexOptimization": ["offshore", "Battery"],
-    "offshore_Storage_CAES_CapexOptimization": ["offshore", "CAES"],
-    "offshore_Storage_OceanBattery_CapexOptimization": ["offshore", "OceanBattery"],
-    "offshore_Electrolyzer": ["offshore", "Electrolyzer"],
-}
-
-sizes = {
-    "Battery": 3000,
-    "CAES": 3000,
-    "Electrolyzer": 300,
-    "OceanBattery": 3000,
-    "Baseline": 1
-}
-
-def map_timestamp(timestamp, idx):
-    for key, value in all_technologies.items():
-        if key in timestamp:
-            return value[idx]
-    return "Baseline"  # or some default value if no match is found
-
+dir = root / "Summary.xlsx"
+dir_processed = root / "Summary_processed.xlsx"
 def add_prefix_to_keys(dictionary, prefix):
     new_dict = {}
     for key, value in dictionary.items():
@@ -51,15 +26,14 @@ def add_prefix_to_keys(dictionary, prefix):
 
 df = pd.read_excel(dir)
 
-df['Node'] = df['time_stamp'].apply(lambda x: map_timestamp(x, 0))
-df['Technology'] = df['time_stamp'].apply(lambda x: map_timestamp(x, 1))
-df['SS'] = df['case'].str.extract(r'SS_(\d+\.?\d*)').astype(float)
-df['OS'] = df['case'].str.extract(r'OS_(\d+\.?\d*)').astype(float)
-df['Baseline'] = df['case'].str.contains('BL')
-if case == "Costs":
-    df['max_specific_capex'] = df.apply(lambda row: row['cost_capex_tecs'] / sizes[row['Technology']], axis=1)
-if case == "Emissions":
-    df['ET'] = df['case'].str.extract(r'ET_(\d+\.?\d*)').astype(float)
+# df['Node'] = df['time_stamp'].apply(lambda x: map_timestamp(x, 0))
+# df['Technology'] = df['time_stamp'].apply(lambda x: map_timestamp(x, 1))
+df['cy'] = df['case'].str.extract(r'_cy(\d+\.?\d*)').astype(float)
+df['d'] = df['case'].str.extract(r'_d(\d+\.?\d*)').astype(float)
+df['ss'] = df['case'].str.extract(r'_ss(\d+\.?\d*)').astype(float)
+df['os'] = df['case'].str.extract(r'_os(\d+\.?\d*)').astype(float)
+df['conv_cap'] = df['case'].str.extract(r'_conv_cap(\d+\.?\d*)').astype(float)
+df['conv_cost'] = df['case'].str.extract(r'_conv_cost(\d+\.?\d*)').astype(float)
 
 # IMPORTS AND CURTAILMENT
 # max_re = pd.read_csv('C:/Users/6574114/PycharmProjects/PyHubProductive/mes_north_sea/clean_data/production_profiles_re/production_profiles_re.csv', index_col=0, header=[0,1])
@@ -77,13 +51,16 @@ if case == "Emissions":
 # Calculate Imports and Curtailment
 # imports_dict = {}
 # export_dict = {}
+# generic_production_dict = {}
 curtailment_dict_tot = {}
 curtailment_dict_frac = {}
-generic_production_dict = {}
-# tec_output_dict = {}
+tec_output_el_dict = {}
+tec_output_h2_dict = {}
 demand_dict = {}
-# netw_dict = {}
-tec_dict = {}
+netw_dict = {}
+tec_dict_e = {}
+tec_dict_c = {}
+tec_dict_d = {}
 for idx, row in df.iterrows():
     case_path = df.loc[idx, "time_stamp"]
 
@@ -91,6 +68,7 @@ for idx, row in df.iterrows():
     # Read data
     with h5py.File(case_path + '/optimization_results.h5', 'r') as hdf_file:
         df_case = extract_datasets_from_h5group(hdf_file["operation/energy_balance"])
+    df_case = pd.DataFrame(df_case)
     df_case = df_case.sum()
 
     # Demand
@@ -100,7 +78,7 @@ for idx, row in df.iterrows():
     demand_dict[case_path] = prefixed_dict
 
     # Curtailment
-    max_re = demand_df.sum() * row["SS"]
+    max_re = demand_df.sum() * row["ss"]
     generic_production_df = df_case.loc[:, :, 'electricity', 'generic_production']
     curtailment = max_re - generic_production_df.sum()
     prefixed_dict = {}
@@ -123,72 +101,75 @@ for idx, row in df.iterrows():
     # prefixed_dict['export_total'] = export_df.sum()
     # export_dict[case_path] = prefixed_dict
     #
-    # # Technology operation
-    # with h5py.File(case_path + '/optimization_results.h5', 'r') as hdf_file:
-    #     df_case = extract_datasets_from_h5group(hdf_file["operation/technology_operation"])
-    # df_case = df_case.sum()
-    # tec_output = df_case.loc[:, :, 'electricity_output']
-    # tec_output = tec_output.groupby(level=1).sum()
-    # tec_output_dict[case_path] = tec_output.to_dict()
-    #
-    # # Network Sizes
-    # with h5py.File(case_path + '/optimization_results.h5', 'r') as hdf_file:
-    #     df_case = extract_datasets_from_h5group(hdf_file["design/networks"])
-    # df_case = df_case.T
-    # df_sizes = df_case.groupby(level=[0, 2]).sum()
-    # netw_s = {}
-    # networks = list(set(df_case.index.get_level_values(0)))
-    # for netw in networks:
-    #     netw_s[netw] = df_sizes.loc[(netw, "size")].values[0]/2
-    # netw_dict[case_path] = netw_s
+    # Technology operation
+    with h5py.File(case_path + '/optimization_results.h5', 'r') as hdf_file:
+        df_case = extract_datasets_from_h5group(hdf_file["operation/technology_operation"])
+    df_case = pd.DataFrame(df_case)
+    df_case = df_case.sum()
+    tec_output_el = df_case.loc[:, :, :, 'electricity_output']
+    tec_output_el = tec_output_el.groupby(level=2).sum()
+    tec_output_el_dict[case_path] = tec_output_el.to_dict()
+    tec_output_h2 = df_case.loc[:, :, :, 'hydrogen_output']
+    tec_output_h2 = tec_output_h2.groupby(level=2).sum()
+    tec_output_h2_dict[case_path] = tec_output_h2.to_dict()
+
+    # Network Sizes
+    with h5py.File(case_path + '/optimization_results.h5', 'r') as hdf_file:
+        df_case = extract_datasets_from_h5group(hdf_file["design/networks"])
+    df_case = pd.DataFrame(df_case)
+    df_case = df_case.T
+    df_sizes = df_case.groupby(level=[1, 3]).sum()
+    netw_s = {}
+    networks = list(set(df_case.index.get_level_values(1)))
+    for netw in networks:
+        netw_s[netw] = df_sizes.loc[(netw, "size")].values[0]/2
+    netw_dict[case_path] = netw_s
     #
     # Technology sizes
-    if case == "Emissions":
-        with h5py.File(case_path + '/optimization_results.h5', 'r') as hdf_file:
-            df_case = extract_datasets_from_h5group(hdf_file["design/nodes"])
-        df_case = df_case.T
-        df_sizes = df_case.groupby(level=[1, 2, 3]).sum()
-        tec_s = {}
-        technologies = list(set(df_case.index.get_level_values(2)))
-        for tec in technologies:
-            tec_s[tec + "_size"] = df_sizes.loc[(slice(None), tec, "size")].values[0][0]
-        tec_dict[case_path] = tec_s
+    with h5py.File(case_path + '/optimization_results.h5', 'r') as hdf_file:
+        df_case = extract_datasets_from_h5group(hdf_file["design/nodes"])
+    df_case = pd.DataFrame(df_case)
+    df_case = df_case.T
+    df_sizes = df_case.groupby(level=[2, 3]).sum()
+    tec_e = {}
+    tec_c = {}
+    tec_d = {}
+    technologies = list(set(df_case.index.get_level_values(2)))
+    for tec in technologies:
+        tec_e[tec + "_size"] = df_sizes.loc[(tec, "size")].values[0]
+        # try:
+        #     tec_c[tec + "_cap_charge"] = df_sizes.loc[(tec, "capacity_charge")].values[0]
+        #     tec_d[tec + "_cap_discharge"] = df_sizes.loc[(tec,
+        #                                               "capacity_discharge")].values[0]
+        # except KeyError:
+        #     pass
+    tec_dict_e[case_path] = tec_e
+    # tec_dict_c[case_path] = tec_c
+    # tec_dict_d[case_path] = tec_d
 
 # Merge all
-# imports_df_all = pd.DataFrame.from_dict(imports_dict, orient='index')
-# export_df_all = pd.DataFrame.from_dict(export_dict, orient='index')
+# generic_production_all = pd.DataFrame.from_dict(generic_production_dict, orient='index')
 curtailment_tot = pd.DataFrame.from_dict(curtailment_dict_tot, orient='index')
 curtailment_frac = pd.DataFrame.from_dict(curtailment_dict_frac, orient='index')
-# generic_production_all = pd.DataFrame.from_dict(generic_production_dict, orient='index')
-# tec_output_all = pd.DataFrame.from_dict(tec_output_dict, orient='index')
-# netw_all = pd.DataFrame.from_dict(netw_dict, orient='index')
-tec_all = pd.DataFrame.from_dict(tec_dict, orient='index')
+tec_output_el = pd.DataFrame.from_dict(tec_output_el_dict, orient='index')
+tec_output_h2 = pd.DataFrame.from_dict(tec_output_h2_dict, orient='index')
+netw_all = pd.DataFrame.from_dict(netw_dict, orient='index')
+tec_e = pd.DataFrame.from_dict(tec_dict_e, orient='index')
+# tec_c = pd.DataFrame.from_dict(tec_dict_c, orient='index')
+# tec_d = pd.DataFrame.from_dict(tec_dict_d, orient='index')
 demand_all = pd.DataFrame.from_dict(demand_dict, orient='index')
 
 df = df.set_index('time_stamp')
 df_appended = pd.merge(df, curtailment_tot, right_index=True, left_index=True)
-df_appended = pd.merge(df, curtailment_frac, right_index=True, left_index=True)
-# df_appended = pd.merge(df_appended, imports_df_all, right_index=True, left_index=True)
-# df_appended = pd.merge(df_appended, export_df_all, right_index=True, left_index=True)
-# df_appended = pd.merge(df_appended, generic_production_all, right_index=True, left_index=True)
-# df_appended = pd.merge(df_appended, tec_output_all, right_index=True, left_index=True)
+df_appended = pd.merge(df_appended, curtailment_frac, right_index=True, left_index=True)
+df_appended = pd.merge(df_appended, tec_output_el, right_index=True, left_index=True)
+df_appended = pd.merge(df_appended, tec_output_h2, right_index=True, left_index=True)
+df_appended = pd.merge(df_appended, netw_all, right_index=True, left_index=True)
+df_appended = pd.merge(df_appended, tec_e, right_index=True, left_index=True)
+# df_appended = pd.merge(df_appended, tec_c, right_index=True, left_index=True)
+# df_appended = pd.merge(df_appended, tec_d, right_index=True, left_index=True)
 df_appended = pd.merge(df_appended, demand_all, right_index=True, left_index=True)
-# df_appended = pd.merge(df_appended, netw_all, right_index=True, left_index=True)
-if case == "Emissions":
-    df_appended = pd.merge(df_appended, tec_all, right_index=True, left_index=True)
-#
-# df_appended['h2_emissions'] = h2_emissions - df_appended['export_total']* 0.108
-# df_appended['total_emissions'] = (df_appended['positive_emissions'] +
-#                                   df_appended['h2_emissions'])
-# df_appended['electricity_emissions'] = (df_appended['total_emissions'] -
-#                                         df_appended['h2_emissions'])
-#
-# df_appended['hydrogen_costs_smr'] = (h2_cost_total - h2_production_cost_smr *
-#                                      df_appended['export_total'])
-# df_appended['total_costs_with_smr'] = (df_appended['hydrogen_costs_smr'] +
-#                                        df_appended['total_costs'])
-# df_appended['electricity_costs'] = df_appended['total_costs_with_smr'] - df_appended['hydrogen_costs_smr']
-# df_appended = df_appended.set_index(['Case', 'Subcase'])
+
 df_appended.to_excel(dir_processed, merge_cells=False)
 # df = df.set_index(['Case', 'Subcase'])
 # df.to_excel(dir_processed, merge_cells=False)
