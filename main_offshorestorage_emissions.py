@@ -33,6 +33,10 @@ for par in ["ss", "os", "d", "cy", "conv_cap", "conv_cost", "emission_red"]:
         factors["cy"] = [2000]
 
 factors["conv_cap"].reverse()
+factors["ss"] = [factors["ss"][0]]
+factors["os"] = [factors["os"][0]]
+factors["d"] = [factors["d"][0]]
+factors["cy"] = [factors["cy"][0]]
 factors["emission_red"].reverse()
 
 # BASELINE

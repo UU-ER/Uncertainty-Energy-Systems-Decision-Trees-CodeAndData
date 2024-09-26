@@ -9,7 +9,8 @@ from offshore_storage.utilities import determine_time_series, set_data_baseline,
 # General settings
 test_loop = 0
 input_data_path = Path("offshore_storage/model_input_econ_storage")
-test_periods = 24 * 10
+# test_periods = 24 * 10
+test_periods = 0
 demand_scaling = 0.2
 
 # Copy technology files
@@ -32,6 +33,10 @@ for par in ["ss", "os", "d", "cy", "conv_cap", "conv_cost"]:
         factors["cy"] = [2000]
 
 factors["conv_cap"].reverse()
+factors["ss"] = [3]
+factors["os"] = [factors["os"][0]]
+factors["d"] = [factors["d"][0]]
+factors["cy"] = [factors["cy"][0]]
 
 # BASELINE
 # loop for reconstruction of model
