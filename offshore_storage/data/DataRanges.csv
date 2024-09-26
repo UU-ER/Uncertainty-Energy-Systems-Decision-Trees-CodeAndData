@@ -1,5 +1,5 @@
 ﻿parameter;note;min;max;step;n
-ss;self sufficiency ratio;1;4;0.5;7
+ss;self sufficiency ratio;1;4;1;4
 os;offshore share;0.25;1;0.25;4
 d;distance to shore;100;300;100;3
 cy;climate year;2000;2010;5;3
