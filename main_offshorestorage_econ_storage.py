@@ -17,7 +17,7 @@ demand_scaling = 0.2
 adopt.copy_technology_data(input_data_path, "offshore_storage/data/technology_files")
 
 # setup factors
-data_ranges = pd.read_csv("offshore_storage/data/DataRanges.csv", sep=";", index_col=0)
+data_ranges = pd.read_csv("offshore_storage/data/DataRanges_reduced.csv", sep=";", index_col=0)
 factors = {}
 for par in ["ss", "os", "d", "cy", "conv_cap", "conv_cost"]:
     if test_loop:
@@ -30,11 +30,10 @@ for par in ["ss", "os", "d", "cy", "conv_cap", "conv_cost"]:
         factors[par] = np.arange(data_ranges["min"][par],
                               data_ranges["max"][par] + data_ranges["step"][par],
                               data_ranges["step"][par]).tolist()
-        factors["cy"] = [2000]
 
 factors["conv_cap"].reverse()
 
-ss_n = 5
+ss_n = 1
 print(ss_n)
 factors["ss"] = [factors["ss"][ss_n]]
 # factors["os"] = [factors["os"][0]]

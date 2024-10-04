@@ -1,4 +1,5 @@
 import json
+import time
 
 import pandas as pd
 from pyomo import environ as pyo
@@ -239,3 +240,49 @@ def adapt_model(m, cy, demand_scaling, ss, os, conv_cost, conv_cap, em_lim):
         )
 
     return m
+
+
+def run_model(m, factors, cy, d, ss, os, conv_cost, demand_scaling, test_periods, test_loop, file_lock):
+    start_time = time.time()
+    print(f"Start ss: {ss}, os: {os}, conv_cost: {conv_cost} at {start_time}")
+
+    optimize_next = 1
+    for conv_cap in factors["conv_cap"]:
+        case_name = ("econ_" +
+                     "cy" + str(cy) +
+                     "_d" + str(d) +
+                     "_ss" + str(ss) +
+                     "_os" + str(os) +
+                     "_conv_cap" + str(round(conv_cap, 2)) +
+                     "_conv_cost" + str(conv_cost)
+                     )
+        print(case_name)
+        if optimize_next:
+            m = adapt_model(m, cy, demand_scaling,
+                            ss,
+                            os,
+                            conv_cost,
+                            conv_cap,
+                            0
+                            )
+
+            if test_periods or test_loop:
+                m.data.model_config["reporting"]["case_name"][
+                    "value"] = "TEST " + case_name
+            else:
+                m.data.model_config["reporting"]["case_name"][
+                    "value"] = case_name
+
+            m.solve()
+            with file_lock:
+                m.write_results()
+
+            if m.solution.solver.termination_condition in [
+                pyo.TerminationCondition.infeasibleOrUnbounded,
+                pyo.TerminationCondition.infeasible,
+                pyo.TerminationCondition.unbounded,
+            ]:
+                optimize_next = 0
+
+    end_time = time.time()
+    print(f"End ss: {ss}, os: {os}, conv_cost: {conv_cost} at {end_time} (duration: {end_time - start_time} seconds)")

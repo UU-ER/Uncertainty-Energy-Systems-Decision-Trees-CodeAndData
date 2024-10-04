@@ -1,0 +1,8 @@
+﻿parameter;note;min;max;step
+ss;self sufficiency ratio;1;3;2
+os;offshore share;0.25;0.75;0.5
+d;distance to shore;100;200;100
+cy;climate year;2000;2010;5
+conv_cap;capacity of conventional (% of peak load);0.1;1;0.3
+conv_cost;variable cost of conventional;50;100;50
+emission_red;emission reduction targets;0;1;0.5

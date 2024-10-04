@@ -9,7 +9,7 @@ case = "Costs"
 # Path
 if case == "Costs":
     root = Path("//ad.geo.uu.nl/Users/StaffUsers/6574114/EhubResults/StorageOffshore"
-         "/Economics_Storage/")
+         "/Economics_Storage_nocaes/")
 else:
     root = Path("//ad.geo.uu.nl/Users/StaffUsers/6574114/EhubResults/StorageOffshore"
                 "/Emissions/")

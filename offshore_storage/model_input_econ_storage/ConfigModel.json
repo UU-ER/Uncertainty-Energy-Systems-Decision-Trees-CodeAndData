@@ -193,13 +193,13 @@
         }
     },
     "reporting": {
-        "save_detailed": {
+        "write_results": {
             "description": "Setting to select how the results are saved. When turned off only the summary is saved.",
             "options": [
                 0,
                 1
             ],
-            "value": 1
+            "value": 0
         },
         "save_summary_path": {
             "description": "Path to save the summary file path to.",

@@ -880,8 +880,8 @@ class ModelHub:
         self.last_solve_info["time_stage"] = self.info_solving_algorithms["time_stage"]
 
         # Write results to path
-        if write_results:
-            self.write_results()
+        # if write_results:
+        #     self.write_results()
 
         log.info("Solving model completed in " + str(round(time.time() - start)) + " s")
 

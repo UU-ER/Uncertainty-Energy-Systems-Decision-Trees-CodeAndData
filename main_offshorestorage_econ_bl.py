@@ -11,7 +11,7 @@ input_data_path = Path("offshore_storage/model_input_econ_baseline")
 test_periods = 72
 demand_scaling = 0.2
 
-data_ranges = pd.read_csv("offshore_storage/data/DataRanges.csv", sep=";", index_col=0)
+data_ranges = pd.read_csv("offshore_storage/data/DataRanges_reduced.csv", sep=";", index_col=0)
 factors = {}
 for par in ["ss", "os", "d", "cy", "conv_cap", "conv_cost"]:
     if test:
