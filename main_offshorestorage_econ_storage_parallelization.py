@@ -11,8 +11,8 @@ from offshore_storage.utilities import set_data_baseline, run_model
 # General settings
 test_loop = 0
 input_data_path = Path("offshore_storage/model_input_econ_storage")
-# test_periods = 24 * 10
-test_periods = 1
+test_periods = 24 * 10
+# test_periods = 2
 demand_scaling = 0.2
 
 file_lock = threading.Lock()
@@ -22,7 +22,7 @@ file_lock = threading.Lock()
 adopt.copy_technology_data(input_data_path, "offshore_storage/data/technology_files")
 
 # setup factors
-data_ranges = pd.read_csv("offshore_storage/data/DataRanges_reduced.csv", sep=";", index_col=0)
+data_ranges = pd.read_csv("offshore_storage/data/DataRanges_full.csv", sep=";", index_col=0)
 factors = {}
 for par in ["ss", "os", "d", "cy", "conv_cap", "conv_cost"]:
     if test_loop:
