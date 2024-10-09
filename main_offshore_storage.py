@@ -35,7 +35,7 @@ def run_model(climate_year, distance, self_sufficiency, offshore_share, demand_s
                      "_os" + str(offshore_share) +
                      "_conv_cost" + str(conv_cost) +
                      "_emission_red" + str(emission_red) +
-                     "_conv_cap" + str(1)
+                     "_conv_cap" + str(round(conv_cap,2))
                      )
 
         if test_p:
@@ -133,6 +133,7 @@ def run_model(climate_year, distance, self_sufficiency, offshore_share, demand_s
             bl_emissions = model.var_emissions_net.value
 
             # Run with storage
+            conv_cap = 1
             m = unfix_technology_sizes(m, all_tecs)
             emission_red_feasible = True
             em_index = 0
@@ -224,6 +225,7 @@ def run_model(climate_year, distance, self_sufficiency, offshore_share, demand_s
                         else:
                             m.data.model_config["reporting"]["case_name"][
                                 "value"] = case_name
+                        m = unfix_technology_sizes(m, all_tecs)
 
                         m.solve()
                         with f_lock:
@@ -290,7 +292,7 @@ if __name__ == '__main__':
             factors["cy"] = [2000]
             factors["ss"] = [1, 2]
             factors["conv_cost"] = [100]
-            factors["conv_cap"] = [1, 0.8]
+            factors["conv_cap"] = [0.6, 0.8]
             factors["emission_red"] = [0.8, 1]
         else:
             factors[par] = np.arange(data_ranges["min"][par],
@@ -314,7 +316,7 @@ if __name__ == '__main__':
                                   test_periods, file_lock)
                         # print(
                         #     f"Number of worker processes in the pool: {executor._max_workers}")
-
+                        #
                         # futures.append(executor.submit(run_model, cy, d, ss, ofs,
                         #                                demand_scaling,
                         #                                factors, input_data_path,
