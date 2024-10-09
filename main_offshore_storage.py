@@ -61,8 +61,6 @@ def run_model(climate_year, distance, self_sufficiency, offshore_share, demand_s
 
         return tecs_installed
 
-
-
     all_tecs = {}
     all_tecs["onshore"] = {"Electrolyzer": True,
                            "FuelCell": True,
