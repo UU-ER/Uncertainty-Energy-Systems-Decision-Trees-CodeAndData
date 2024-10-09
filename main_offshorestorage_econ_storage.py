@@ -6,7 +6,7 @@ import concurrent.futures
 import multiprocessing
 
 import adopt_net0 as adopt
-from offshore_storage.utilities import set_data_baseline, run_model
+from offshore_storage.utilities import set_data_baseline, run_model_costs
 
 # General settings
 test_loop = 0
@@ -71,7 +71,7 @@ for cy in factors["cy"]:
         for ss in factors["ss"]:
             for os in factors["os"]:
                 for conv_cost in factors["conv_cost"]:
-                    run_model(m, factors, cy, d, ss, os, conv_cost, demand_scaling, test_periods, test_loop, file_lock)
+                    run_model_costs(m, factors, cy, d, ss, os, conv_cost, demand_scaling, test_periods, test_loop, file_lock)
                         # print(ss)
                         # futures.append(executor.submit(run_model, m, factors, cy, d, ss, os, conv_cost, demand_scaling, test_periods, test_loop, file_lock))
                         # print("submitted", ss)
