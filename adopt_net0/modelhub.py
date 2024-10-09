@@ -877,19 +877,15 @@ class ModelHub:
             write_results = True
 
         # Check if solution is available
-        if write_results:
-            if (self.solution.solver.status == pyo.SolverStatus.ok) or (
-                self.solution.solver.status == pyo.SolverStatus.warning
-            ):
-                write_results = True
-            if self.solution.solver.termination_condition in [
-                pyo.TerminationCondition.infeasibleOrUnbounded,
-                pyo.TerminationCondition.infeasible,
-                pyo.TerminationCondition.unbounded,
-            ]:
-                write_results = False
+        solution_available = True
+        if self.solution.solver.termination_condition in [
+            pyo.TerminationCondition.infeasibleOrUnbounded,
+            pyo.TerminationCondition.infeasible,
+            pyo.TerminationCondition.unbounded,
+        ]:
+            solution_available = False
 
-        if write_results:
+        if solution_available:
             if config["scaling"]["scaling_on"]["value"] == 1:
                 pyo.TransformationFactory("core.scale_model").propagate_solution(
                     model, self.model[self.info_solving_algorithms["aggregation_model"]]

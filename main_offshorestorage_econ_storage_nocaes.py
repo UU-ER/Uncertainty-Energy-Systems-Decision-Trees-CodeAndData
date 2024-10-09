@@ -3,7 +3,7 @@ import pandas as pd
 from pathlib import Path
 import pyomo.environ as pyo
 import concurrent.futures
-import threading
+import multiprocessing
 
 import adopt_net0 as adopt
 from offshore_storage.utilities import set_data_baseline, run_model
@@ -15,14 +15,14 @@ test_periods = 0
 # test_periods = 2
 demand_scaling = 0.2
 
-file_lock = threading.Lock()
+file_lock = multiprocessing.Lock()
 
 
 # Copy technology files
 adopt.copy_technology_data(input_data_path, "offshore_storage/data/technology_files")
 
 # setup factors
-data_ranges = pd.read_csv("offshore_storage/data/DataRanges_full.csv", sep=";", index_col=0)
+data_ranges = pd.read_csv("offshore_storage/data/DataRanges.csv", sep=";", index_col=0)
 factors = {}
 for par in ["ss", "os", "d", "cy", "conv_cap", "conv_cost"]:
     if test_loop:
@@ -68,11 +68,13 @@ for cy in factors["cy"]:
         m.construct_balances()
 
         # loop for adaptation of model
-        with concurrent.futures.ThreadPoolExecutor() as executor:
-            futures = []
-            for ss in factors["ss"]:
-                for os in factors["os"]:
-                    for conv_cost in factors["conv_cost"]:
-                        futures.append(executor.submit(run_model, m, factors, cy, d, ss, os, conv_cost, demand_scaling, test_periods, test_loop, file_lock))
+        # with concurrent.futures.ProcessPoolExecutor() as executor:
+        #     futures = []
+        for ss in factors["ss"]:
+            for os in factors["os"]:
+                for conv_cost in factors["conv_cost"]:
+                    run_model(m, factors, cy, d, ss, os, conv_cost, demand_scaling, test_periods, test_loop, file_lock)
+
+                    # futures.append(executor.submit(run_model, m, factors, cy, d, ss, os, conv_cost, demand_scaling, test_periods, test_loop, file_lock))
 
 

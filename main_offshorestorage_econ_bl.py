@@ -1,28 +1,42 @@
 import numpy as np
 import pandas as pd
 from pathlib import Path
+import pyomo.environ as pyo
 
 import adopt_net0 as adopt
-from offshore_storage.utilities import determine_time_series, set_data_baseline, adapt_model
+from offshore_storage.utilities import set_data_baseline, adapt_model
 
 # General settings
-test = 1
+test_loop = 0
 input_data_path = Path("offshore_storage/model_input_econ_baseline")
-test_periods = 72
+test_periods = 0
+# test_periods = 2
 demand_scaling = 0.2
 
-data_ranges = pd.read_csv("offshore_storage/data/DataRanges_reduced.csv", sep=";", index_col=0)
+# Copy technology files
+adopt.copy_technology_data(input_data_path, "offshore_storage/data/technology_files")
+
+# setup factors
+data_ranges = pd.read_csv("offshore_storage/data/DataRanges.csv", sep=";", index_col=0)
 factors = {}
 for par in ["ss", "os", "d", "cy", "conv_cap", "conv_cost"]:
-    if test:
+    if test_loop:
         factors[par] = [(data_ranges["min"][par] + data_ranges["max"][par])/2]
         factors["cy"] = [2000]
-        factors["ss"] = [0.1]
-        factors["conv_cost"] = [50, 100]
+        factors["ss"] = [1.2]
+        factors["conv_cost"] = [100]
+        factors["conv_cap"] = [1, 0.8]
     else:
         factors[par] = np.arange(data_ranges["min"][par],
                               data_ranges["max"][par] + data_ranges["step"][par],
                               data_ranges["step"][par]).tolist()
+
+factors["conv_cap"].reverse()
+factors["cy"] = [factors["cy"][0]]
+
+# Parallel
+i = 1
+factors["d"] = [factors["d"][i]]
 
 # BASELINE
 # loop for reconstruction of model
@@ -36,7 +50,7 @@ for cy in factors["cy"]:
                           0)
 
         m = adopt.ModelHub()
-        if test:
+        if test_periods:
             m.read_data(input_data_path,
                         start_period=0,
                         end_period=test_periods)
@@ -67,7 +81,7 @@ for cy in factors["cy"]:
                                     0
                                     )
 
-                    if test:
+                    if test_periods or test_loop:
                         m.data.model_config["reporting"]["case_name"][
                             "value"] = "TEST " + case_name
                     else:
@@ -75,3 +89,4 @@ for cy in factors["cy"]:
                             "value"] = case_name
 
                     m.solve()
+                    m.write_results()

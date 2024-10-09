@@ -231,7 +231,7 @@ def adapt_model(m, cy, demand_scaling, ss, os, conv_cost, conv_cap, em_lim):
         set_t_full, rule=init_size_constraint
     )
 
-    if em_lim:
+    if not em_lim == 999:
         emission_limit = em_lim
         if model.find_component("const_emission_limit"):
             model.del_component(model.const_emission_limit)
@@ -245,6 +245,7 @@ def adapt_model(m, cy, demand_scaling, ss, os, conv_cost, conv_cap, em_lim):
 def run_model(m, factors, cy, d, ss, os, conv_cost, demand_scaling, test_periods, test_loop, file_lock):
     start_time = time.time()
     print(f"Start ss: {ss}, os: {os}, conv_cost: {conv_cost} at {start_time}")
+    time.sleep(2)
 
     optimize_next = 1
     for conv_cap in factors["conv_cap"]:
@@ -263,7 +264,7 @@ def run_model(m, factors, cy, d, ss, os, conv_cost, demand_scaling, test_periods
                             os,
                             conv_cost,
                             conv_cap,
-                            0
+                            999
                             )
 
             if test_periods or test_loop:
@@ -276,6 +277,60 @@ def run_model(m, factors, cy, d, ss, os, conv_cost, demand_scaling, test_periods
             m.solve()
             with file_lock:
                 m.write_results()
+
+            if m.solution.solver.termination_condition in [
+                pyo.TerminationCondition.infeasibleOrUnbounded,
+                pyo.TerminationCondition.infeasible,
+                pyo.TerminationCondition.unbounded,
+            ]:
+                optimize_next = 0
+
+    end_time = time.time()
+    print(f"End ss: {ss}, os: {os}, conv_cost: {conv_cost} at {end_time} (duration: {end_time - start_time} seconds)")
+
+
+def run_model_emissions(m, factors, cy, d, ss, os, conv_cost, demand_scaling, test_periods, test_loop, file_lock):
+    start_time = time.time()
+    print(f"Start ss: {ss}, os: {os} at {start_time}")
+    optimize_next = 1
+    for emission_red in factors["emission_red"]:
+        case_name = ("emissions_" +
+                     "cy" + str(cy) +
+                     "_d" + str(d) +
+                     "_ss" + str(ss) +
+                     "_os" + str(os) +
+                     "_emission_red" + str(emission_red) +
+                     "_conv_cost" + str(conv_cost)
+                     )
+        print(case_name)
+        if emission_red == 1:
+            em_limit = 999
+        else:
+            em_limit = emission_red * bl_emissions
+
+        if optimize_next:
+            m = adapt_model(m, cy, demand_scaling,
+                            ss,
+                            os,
+                            conv_cost,
+                            1,
+                            em_limit
+                            )
+
+            if test_periods or test_loop:
+                m.data.model_config["reporting"]["case_name"][
+                    "value"] = "TEST " + case_name
+            else:
+                m.data.model_config["reporting"]["case_name"][
+                    "value"] = case_name
+
+            m.solve()
+            with file_lock:
+                m.write_results()
+            if emission_red == 1:
+                model = m.model[m.info_solving_algorithms[
+                    "aggregation_model"]].periods["period1"]
+                bl_emissions = model.var_emissions_net.value
 
             if m.solution.solver.termination_condition in [
                 pyo.TerminationCondition.infeasibleOrUnbounded,
