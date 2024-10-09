@@ -16,9 +16,6 @@ from offshore_storage.utilities import (set_data_baseline, adapt_conversion_cost
                                         unfix_technology_sizes,
                                         get_technology_sizes)
 
-
-# def run_model(climate_year, distance, self_sufficiency, offshore_share, f,
-#               f_lock, data_path):
 def run_model(climate_year, distance, self_sufficiency, offshore_share, demand_s, f,
               data_path, test_p, f_lock):
     def run_prio(m, tecs_fixed):
@@ -219,7 +216,7 @@ def run_model(climate_year, distance, self_sufficiency, offshore_share, demand_s
                                      "_os" + str(offshore_share) +
                                      "_conv_cost" + str(conv_cost) +
                                      "_emission_red" + str(emission_red) +
-                                     "_conv_cap" + str(conv_cap)
+                                     "_conv_cap" + str(round(conv_cap,2))
                                      )
 
                         m = adapt_conv_cap(m, conv_cap)
@@ -275,7 +272,7 @@ if __name__ == '__main__':
     start_time = time.time()
 
     # General settings
-    test_loop = 1
+    test_loop = 0
     input_data_path = Path("offshore_storage/model_input")
     test_periods = 20
     demand_scaling = 0.2
