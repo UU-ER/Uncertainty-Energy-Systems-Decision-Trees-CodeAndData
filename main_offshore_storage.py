@@ -21,8 +21,7 @@ def run_model(climate_year, distance, self_sufficiency, offshore_share, demand_s
     def run_prio(m, tecs_fixed):
         for node in all_tecs.keys():
             for tec in all_tecs[node].keys():
-                if (node, tec) in tecs_fixed and tecs_fixed[(
-                        node, tec)]:
+                if (node, tec) in tecs_fixed:
                     all_tecs[node][tec] = True
                 else:
                     all_tecs[node][tec] = False
@@ -30,7 +29,7 @@ def run_model(climate_year, distance, self_sufficiency, offshore_share, demand_s
         m = fix_technology_sizes_zero(m, all_tecs)
 
         case_name = (prio_name +
-                     "cy" + str(climate_year) +
+                     "_cy" + str(climate_year) +
                      "_d" + str(distance) +
                      "_ss" + str(self_sufficiency) +
                      "_os" + str(offshore_share) +
@@ -180,23 +179,23 @@ def run_model(climate_year, distance, self_sufficiency, offshore_share, demand_s
                     sub_prio1 = 1
                     for tec_installed0 in tecs_installed:
                         prio_name = "Storage_Prio1-" + str(sub_prio1)
-                        tecs_installed1 = run_prio(m, tec_installed0)
+                        tecs_installed1 = run_prio(m, [tec_installed0])
 
-                        sub_prio2 = 2
+                        sub_prio2 = 1
                         for tec_installed1 in tecs_installed1:
                             prio_name = "Storage_Prio2-" + str(sub_prio2)
-                            tecs_to_zero2 = tec_installed0 | tec_installed1
+                            tecs_to_zero2 = [tec_installed0, tec_installed1]
                             tecs_installed2 = run_prio(m, tecs_to_zero2)
-                            sub_prio2 += 1
+                            sub_prio2 = sub_prio2 + 1
 
-                            sub_prio3 = 3
+                            sub_prio3 = 1
                             for tec_installed2 in tecs_installed2:
                                 prio_name = "Storage_Prio3-" + str(sub_prio3)
-                                tecs_to_zero3 = tecs_to_zero2 | tec_installed2
+                                tecs_to_zero3 = tecs_to_zero2 + [tec_installed2]
                                 run_prio(m, tecs_to_zero3)
-                                sub_prio3 += 1
+                                sub_prio3 = sub_prio3 + 1
 
-                        sub_prio1 += 1
+                        sub_prio1 = sub_prio1 + 1
 
                 em_index += 1
 
@@ -207,7 +206,7 @@ def run_model(climate_year, distance, self_sufficiency, offshore_share, demand_s
                             f["conv_cap"]) - 1:
                         conv_cap = f["conv_cap"][conv_cap_index]
 
-                        case_name = ("Storage_" +
+                        case_name = ("Storage_Prio0_" +
                                      "cy" + str(climate_year) +
                                      "_d" + str(distance) +
                                      "_ss" + str(self_sufficiency) +
@@ -245,23 +244,23 @@ def run_model(climate_year, distance, self_sufficiency, offshore_share, demand_s
                             sub_prio1 = 1
                             for tec_installed0 in tecs_installed:
                                 prio_name = "Storage_Prio1-" + str(sub_prio1)
-                                tecs_installed1 = run_prio(m, tec_installed0)
+                                tecs_installed1 = run_prio(m, [tec_installed0])
 
-                                sub_prio2 = 2
+                                sub_prio2 = 1
                                 for tec_installed1 in tecs_installed1:
                                     prio_name = "Storage_Prio2-" + str(sub_prio2)
-                                    tecs_to_zero2 = tec_installed0 | tec_installed1
+                                    tecs_to_zero2 = [tec_installed0, tec_installed1]
                                     tecs_installed2 = run_prio(m, tecs_to_zero2)
-                                    sub_prio2 += 1
+                                    sub_prio2 = sub_prio2 + 1
 
-                                    sub_prio3 = 3
+                                    sub_prio3 = 1
                                     for tec_installed2 in tecs_installed2:
                                         prio_name = "Storage_Prio3-" + str(sub_prio3)
-                                        tecs_to_zero3 = tecs_to_zero2 | tec_installed2
+                                        tecs_to_zero3 = tecs_to_zero2 + [tec_installed2]
                                         run_prio(m, tecs_to_zero3)
-                                        sub_prio3 += 1
+                                        sub_prio3 = sub_prio3 + 1
 
-                                sub_prio1 += 1
+                                sub_prio1 = sub_prio1 + 1
 
                         conv_cap_index += 1
 
@@ -270,9 +269,9 @@ if __name__ == '__main__':
     start_time = time.time()
 
     # General settings
-    test_loop = 0
+    test_loop = 1
     input_data_path = Path("offshore_storage/model_input")
-    test_periods = 20
+    test_periods = 48
     demand_scaling = 0.2
 
     file_lock = multiprocessing.Manager().Lock()
@@ -309,17 +308,17 @@ if __name__ == '__main__':
             for d in factors["d"]:
                 for ss in factors["ss"]:
                     for ofs in factors["os"]:
-                        # run_model(cy, d, ss, ofs,
-                        #           demand_scaling,
-                        #           factors, input_data_path,
-                        #           test_periods, file_lock)
-                        print(
-                            f"Number of worker processes in the pool: {executor._max_workers}")
+                        run_model(cy, d, ss, ofs,
+                                  demand_scaling,
+                                  factors, input_data_path,
+                                  test_periods, file_lock)
+                        # print(
+                        #     f"Number of worker processes in the pool: {executor._max_workers}")
 
-                        futures.append(executor.submit(run_model, cy, d, ss, ofs,
-                                                       demand_scaling,
-                                                       factors, input_data_path,
-                                                       test_periods, file_lock))
+                        # futures.append(executor.submit(run_model, cy, d, ss, ofs,
+                        #                                demand_scaling,
+                        #                                factors, input_data_path,
+                        #                                test_periods, file_lock))
                         print("Submitted", cy, d, ss, os)
 
     end_time = time.time()
