@@ -13,9 +13,9 @@ if __name__ == '__main__':
     start_time = time.time()
 
     # General settings
-    test_loop = 0
+    test_loop = 1
     input_data_path = Path("offshore_storage/model_input")
-    test_periods = 1000
+    test_periods = 100
     demand_scaling = 0.2
 
     file_lock = multiprocessing.Manager().Lock()
@@ -52,17 +52,17 @@ if __name__ == '__main__':
             for d in factors["d"]:
                 for ss in factors["ss"]:
                     for ofs in factors["os"]:
-                        run_model(cy, d, ss, ofs,
-                                  demand_scaling,
-                                  factors, input_data_path,
-                                  test_periods, file_lock)
-                        # print(
-                        #     f"Number of worker processes in the pool: {executor._max_workers}")
-                        #
-                        # futures.append(executor.submit(run_model, cy, d, ss, ofs,
-                        #                                demand_scaling,
-                        #                                factors, input_data_path,
-                        #                                test_periods, file_lock))
+                        # run_model(cy, d, ss, ofs,
+                        #           demand_scaling,
+                        #           factors, input_data_path,
+                        #           test_periods, file_lock)
+                        print(
+                            f"Number of worker processes in the pool: {executor._max_workers}")
+
+                        futures.append(executor.submit(run_model, cy, d, ss, ofs,
+                                                       demand_scaling,
+                                                       factors, input_data_path,
+                                                       test_periods, file_lock))
                         print("Submitted", cy, d, ss, os)
 
     end_time = time.time()

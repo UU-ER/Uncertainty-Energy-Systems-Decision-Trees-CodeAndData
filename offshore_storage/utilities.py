@@ -276,9 +276,9 @@ def run_model(climate_year, distance, self_sufficiency, offshore_share, demand_s
             pyo.TerminationCondition.infeasible,
             pyo.TerminationCondition.unbounded,
         ]:
-            tecs_installed = get_technology_sizes(m, all_tecs)
-        else:
             tecs_installed = {}
+        else:
+            tecs_installed = get_technology_sizes(m, all_tecs)
 
         return tecs_installed
 
@@ -403,6 +403,7 @@ def run_model(climate_year, distance, self_sufficiency, offshore_share, demand_s
                     for tec_installed0 in tecs_installed:
                         prio_name = "Storage_Prio1-" + str(sub_prio1)
                         tecs_installed1 = run_prio(m, [tec_installed0])
+                        sub_prio1 = sub_prio1 + 1
 
                         sub_prio2 = 1
                         for tec_installed1 in tecs_installed1:
@@ -418,7 +419,7 @@ def run_model(climate_year, distance, self_sufficiency, offshore_share, demand_s
                                 run_prio(m, tecs_to_zero3)
                                 sub_prio3 = sub_prio3 + 1
 
-                        sub_prio1 = sub_prio1 + 1
+
 
                 em_index += 1
 
