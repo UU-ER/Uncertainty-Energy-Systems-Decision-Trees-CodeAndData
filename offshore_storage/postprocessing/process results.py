@@ -10,7 +10,7 @@ root = Path("//ad.geo.uu.nl/Users/StaffUsers/6574114/EhubResults/StorageOffshore
          "/Results/")
 
 
-dir = root / "Summary1.xlsx"
+dir = root / "Summary.xlsx"
 dir_processed = root / "Summary_processed.xlsx"
 def add_prefix_to_keys(dictionary, prefix):
     new_dict = {}
