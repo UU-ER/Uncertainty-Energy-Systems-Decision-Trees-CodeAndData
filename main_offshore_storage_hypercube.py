@@ -36,9 +36,11 @@ if __name__ == '__main__':
     file_lock = multiprocessing.Manager().Lock()
 
     # Run model
-    # with concurrent.futures.ProcessPoolExecutor(max_workers=10) as executor:
-    #     futures = [executor.submit(run_model_from_sample, input_data_path, f, test_periods, file_lock) for _, f in sample.iterrows()]
+    workers = os.cpu_count()
+
+    with concurrent.futures.ProcessPoolExecutor(max_workers=int(0.95*workers)) as executor:
+        futures = [executor.submit(run_model_from_sample, input_data_path, f, test_periods, file_lock) for _, f in sample.iterrows()]
     #
-    for idx, f in sample.iterrows():
-        run_model_from_sample(input_data_path, f, test_periods, file_lock)
+    # for idx, f in sample.iterrows():
+    #     run_model_from_sample(input_data_path, f, test_periods, file_lock)
 
