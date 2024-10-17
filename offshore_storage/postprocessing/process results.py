@@ -107,6 +107,10 @@ def process_case(case_path, row):
 
 # Main processing
 df = pd.read_excel(dir)
+df_processed = pd.read_excel(dir_processed, index_col=0)
+processed_cases = list(df_processed.index)
+df = df[~df['time_stamp'].isin(processed_cases)]
+print(len(df))
 df['cy'] = df['case'].str.extract(r'_cy(\d+\.?\d*)').astype(float)
 df['d'] = df['case'].str.extract(r'_d(\d+\.?\d*)').astype(float)
 df['ss'] = df['case'].str.extract(r'_ss(\d+\.?\d*)').astype(float)
@@ -169,7 +173,9 @@ df_appended = pd.merge(df_appended, tec_c, right_index=True, left_index=True, ho
 df_appended = pd.merge(df_appended, tec_d, right_index=True, left_index=True, how="left")
 df_appended = pd.merge(df_appended, demand_all, right_index=True, left_index=True, how="left")
 
-df_appended.to_excel(dir_processed, merge_cells=False)
+df_final = pd.concat([df_processed, df_appended])
+
+df_final.to_excel(dir_processed, merge_cells=False)
 # df = df.set_index(['Case', 'Subcase'])
 # df.to_excel(dir_processed, merge_cells=False)
 

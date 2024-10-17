@@ -10,6 +10,236 @@ from pyomo import environ as pyo
 
 import adopt_net0 as adopt
 
+def adapt_data(data_path, f):
+
+    set_time_series(data_path,
+                    round(f.loc[("global","cy")],0),
+                    f.loc[("global","os")],
+                    f.loc[("global","ss")],
+                    f.loc[("global","conv_cost")],
+                    f.loc[("global","value_h2")],
+                    )
+
+    set_distance_to_shore(data_path,
+                          f.loc[("global","d")])
+
+    set_conv_capacity(data_path,
+                    f.loc[("global","conv_cap")],
+                      f.loc[("global", "cy")],
+                      f.loc[("global", "os")],
+                      f.loc[("global", "ss")]
+                      )
+
+    set_tec_costs(data_path, f)
+
+    set_netw_costs(data_path, f)
+
+def optimize(data_path, f, p, f_lock):
+
+    m = adopt.ModelHub()
+    if p:
+        m.read_data(Path(data_path),
+                    start_period=0,
+                    end_period=p)
+    else:
+        m.read_data(Path(data_path))
+
+    m.construct_model()
+    m.construct_balances()
+
+    if f.loc[("global","on_offshore_connection")] <= 0.5:
+        m = restrict_bidirectional_electricity(m)
+
+    if p:
+        m.data.model_config["reporting"]["case_name"][
+            "value"] = "TEST " + "run_" + str(f.name)
+    else:
+        m.data.model_config["reporting"]["case_name"][
+            "value"] = "run_" + str(f.name)
+
+    m.solve()
+    with f_lock:
+        m.write_results()
+
+
+
+def set_tec_costs(input_data_path, features):
+    """
+    Sets the technology costs
+    """
+    for node in ["onshore", "offshore"]:
+        tec_data_path = (input_data_path / "period1" / "node_data" / node /
+                         "technology_data")
+        for tec in features.index:
+            if os.path.exists(tec_data_path / Path(tec[0] + ".json")):
+                with open(tec_data_path/ Path(tec[0] + ".json"), "r") as json_file:
+                    tec_data = json.load(json_file)
+
+                # Capex
+                new_capex = tec_data["Economics"]["unit_CAPEX"]*features.loc[(
+                    tec[0], "unit_capex")]
+                tec_data["Economics"]["unit_CAPEX"] = new_capex
+
+                if "Flexibility" in tec_data:
+                    new_charge_capex = tec_data["Flexibility"][
+                        "capex_charging_power"] *features.loc[(
+                    tec[0], "capex_charging_power")]
+                    tec_data["Flexibility"]["capex_charging_power"] = new_charge_capex
+
+                with open(tec_data_path/ Path(tec[0] + ".json"), "w") as json_file:
+                    json.dump(tec_data, json_file, indent=4)
+
+def set_netw_costs(input_data_path, features):
+    """
+    Sets the technology costs
+    """
+    netw_data_path = (input_data_path / "period1" / "network_data")
+    for netw in features.index:
+        if os.path.exists(netw_data_path / Path(netw[0] + ".json")):
+            with open(netw_data_path/ Path(netw[0] + ".json"), "r") as json_file:
+                netw_data = json.load(json_file)
+
+            # Capex
+            for gam in ["gamma1", "gamma2", "gamma3", "gamma4"]:
+                netw_data["Economics"][gam] = netw_data["Economics"][gam]*features.loc[(
+                    netw[0], "gamma")]
+
+            with open(netw_data_path/ Path(netw[0] + ".json"), "w") as json_file:
+                json.dump(netw_data, json_file, indent=4)
+
+def restrict_bidirectional_electricity(model):
+    m = model.model[model.info_solving_algorithms["aggregation_model"]].periods["period1"]
+    b_arc = m.network_block["electricityOffshore"].arc_block["onshore","offshore"]
+    set_t_full = m.set_t_full
+
+    def init_flow_zero(const, t):
+        return 0 == b_arc.var_flow[t]
+    b_arc.const_flow_zero = pyo.Constraint(set_t_full, rule=init_flow_zero)
+
+    return model
+
+def run_model_from_sample(input_data_path, features, periods, f_lock):
+
+    # Copy data
+    with tempfile.TemporaryDirectory() as tmpdir:
+        print(tmpdir)
+        new_data_path = Path(tmpdir + "/data")
+        shutil.copytree(input_data_path, new_data_path)
+        print("Copied to", new_data_path)
+
+        adapt_data(new_data_path, features)
+
+        optimize(new_data_path, features, periods, f_lock)
+
+
+def set_conv_capacity(input_data_path, conv_cap, cy, f_offshore, f_self_sufficiency, f_demand=0.2):
+    """
+    Sets the conversion capacity
+    """
+
+    demand, p_onshore, p_offshore = determine_time_series(f_demand, f_offshore,
+                                                          f_self_sufficiency, cy)
+
+    with open(
+            input_data_path / "period1" / "node_data" / "onshore" / "Technologies.json",
+            "r") as json_file:
+        technologies = json.load(json_file)
+    technologies["existing"] = {"GasTurbine_simple": max(demand)*conv_cap}
+    with open(
+            input_data_path / "period1" / "node_data" / "onshore" / "Technologies.json",
+            "w") as json_file:
+        json.dump(technologies, json_file, indent=4)
+
+
+def set_distance_to_shore(input_data_path, d):
+    """
+    Set the following value in the input data:
+
+    - Distance to shore for H2 and electricity
+    """
+    for netw in ["electricityOffshore", "hydrogenOffshore"]:
+        distance = pd.read_csv(
+            input_data_path / "period1" / "network_topology" / "new" /
+            netw / "distance.csv",
+            sep=";", index_col=0)
+        distance.loc["onshore", "offshore"] = d
+        distance.loc["offshore", "onshore"] = d
+        distance.to_csv(
+            input_data_path / "period1" / "network_topology" / "new" /
+            netw / "distance.csv",
+            sep=";")
+
+
+def set_time_series(input_data_path, cy, f_offshore, f_self_sufficiency,
+                    f_conv_cost, f_value_h2, f_demand=0.2):
+    """
+    Set the following value in the input data:
+
+    - demand
+    - generic production
+    - max network size
+    - gas imports
+    - co2 cost
+    - hydrogen exports
+    """
+    gas_price = f_conv_cost  # ERAA 2023
+    co2_price = 113  # ERAA 2023
+    h2_price = f_value_h2
+
+    demand, p_onshore, p_offshore = determine_time_series(f_demand, f_offshore,
+                                                          f_self_sufficiency, cy)
+
+    # DEMAND, GENERIC PRODUCTION
+    adopt.fill_carrier_data(input_data_path, p_onshore, ["Generic production"],
+                            ["electricity"], ["onshore"], ["period1"])
+    adopt.fill_carrier_data(input_data_path, p_offshore, ["Generic production"],
+                            ["electricity"], ["offshore"], ["period1"])
+    adopt.fill_carrier_data(input_data_path, demand, ["Demand"],
+                            ["electricity"], ["onshore"], ["period1"])
+
+
+    # NETWORK MAX SIZE
+    size = pd.read_csv(
+        input_data_path / "period1" / "network_topology" / "new" /
+        "electricityOffshore" / "size_max_arcs.csv",
+        sep=";", index_col=0)
+    size.loc["onshore", "offshore"] = max(p_offshore) * 1.1
+    size.loc["offshore", "onshore"] = max(p_offshore) * 1.1
+    size.to_csv(
+        input_data_path / "period1" / "network_topology" / "new" /
+        "electricityOffshore" / "size_max_arcs.csv",
+        sep=";")
+
+    # GAS IMPORTS
+    adopt.fill_carrier_data(input_data_path, max(demand) * 2, ["Import limit"],
+                            ["gas"], ["onshore"], ["period1"])
+    adopt.fill_carrier_data(input_data_path, gas_price, ["Import price"],
+                            ["gas"], ["onshore"], ["period1"])
+
+    # Hydrogen Export
+    hydrogen_export_limit = max(demand) * 2
+    adopt.fill_carrier_data(input_data_path, hydrogen_export_limit, ["Export limit"],
+                            ["hydrogen"], ["onshore"], ["period1"])
+    adopt.fill_carrier_data(input_data_path, h2_price, ["Export price"],
+                            ["hydrogen"], ["onshore"], ["period1"])
+
+    # CO2 COST
+    carbon_cost_path = (input_data_path / "period1" / "node_data" / "onshore" /
+                        "CarbonCost.csv")
+    carbon_cost_template = pd.read_csv(carbon_cost_path, sep=';', index_col=0, header=0)
+    carbon_cost_template['price'] = co2_price
+    carbon_cost_template = carbon_cost_template.reset_index()
+    carbon_cost_template.to_csv(carbon_cost_path, sep=';', index=False)
+
+
+
+
+
+
+
+
+
+
 
 def determine_time_series(f_demand, f_offshore, f_self_sufficiency, cy):
     cap_pv = 215002
@@ -49,9 +279,10 @@ def determine_time_series(f_demand, f_offshore, f_self_sufficiency, cy):
     return demand_cy, p_onshore, p_offshore
 
 
-def set_data_baseline(input_data_path, cy, distance, f_demand, f_offshore, f_self_sufficiency):
+def set_data_baseline(input_data_path, cy, distance, f_offshore, f_self_sufficiency):
     gas_price = 26.78  # ERAA 2023
     co2_price = 113  # ERAA 2023
+    f_demand = 0.2
     # hydrogen_price = gas_price + co2_price * 0.18
     #
     # # DEMAND AND RE GENERATION
