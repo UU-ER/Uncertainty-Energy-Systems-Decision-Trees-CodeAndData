@@ -11,8 +11,8 @@ from offshore_storage.utilities import (run_model_from_sample)
 
 if __name__ == '__main__':
     # Testing parameters
-    test_loop = 1
-    test_periods = 1
+    test_loop = 0
+    test_periods = 200
 
     # Paths
     sample_data_path = Path("offshore_storage/data/DataSample.csv")
@@ -25,11 +25,14 @@ if __name__ == '__main__':
     # Read sample
     sample = pd.read_csv(sample_data_path, header=[0,1])
 
+    if test_loop:
+        sample = sample[0:test_loop]
+
     # File lock
     file_lock = multiprocessing.Manager().Lock()
 
     # Run model
-    with concurrent.futures.ProcessPoolExecutor() as executor:
+    with concurrent.futures.ProcessPoolExecutor(max_workers=40) as executor:
         futures = [executor.submit(run_model_from_sample, input_data_path, f, test_periods, file_lock) for _, f in sample.iterrows()]
     #
     # # Run model in parallel
