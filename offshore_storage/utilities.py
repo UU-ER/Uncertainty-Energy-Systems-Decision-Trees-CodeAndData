@@ -75,10 +75,10 @@ def optimize(data_path, f, p, f_lock):
         m = fix_technology_sizes_zero(m, all_tecs)
         if p:
             m.data.model_config["reporting"]["case_name"][
-                "value"] = "TEST " + "run_" + str(f.name) + "prio2-" + str(tec_idx)
+                "value"] = "TEST " + "run_" + str(f.name) + "_prio2-" + str(tec_idx)
         else:
             m.data.model_config["reporting"]["case_name"][
-                "value"] = "run_" + str(f.name) + "prio2-" + str(tec_idx)
+                "value"] = "run_" + str(f.name) + "_prio2-" + str(tec_idx)
 
         tec_idx +=1
 
@@ -97,10 +97,10 @@ def optimize(data_path, f, p, f_lock):
         m = fix_technology_sizes_zero(m, all_tecs)
         if p:
             m.data.model_config["reporting"]["case_name"][
-                "value"] = "TEST " + "run_" + str(f.name) + "prio2-all"
+                "value"] = "TEST " + "run_" + str(f.name) + "_prio2-all"
         else:
             m.data.model_config["reporting"]["case_name"][
-                "value"] = "run_" + str(f.name) + "prio2-all"
+                "value"] = "run_" + str(f.name) + "_prio2-all"
 
         m.solve()
         with f_lock:
