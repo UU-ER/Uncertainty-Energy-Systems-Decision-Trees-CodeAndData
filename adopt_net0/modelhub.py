@@ -828,7 +828,7 @@ class ModelHub:
             folder_name = (
                 str(time_stamp) + "_" + config["reporting"]["case_name"]["value"]
             )
-        if self.info_pareto["pareto_point"]:
+        if self.info_pareto["pareto_point"]>=0:
             folder_name = folder_name + str(self.info_pareto["pareto_point"])
 
         result_folder_path = create_unique_folder_name(save_path, folder_name)

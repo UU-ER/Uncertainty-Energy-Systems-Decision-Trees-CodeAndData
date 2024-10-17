@@ -3,11 +3,11 @@ from pathlib import  Path
 import h5py
 from adopt_net0 import extract_datasets_from_h5group, extract_dataset_from_h5
 from concurrent.futures import ThreadPoolExecutor, as_completed
-
+import os
 
 # Path
 root = Path("//ad.geo.uu.nl/Users/StaffUsers/6574114/EhubResults/StorageOffshore"
-         "/Results/")
+         "/Results_Hypercube/")
 
 
 dir = root / "Summary.xlsx"
@@ -107,7 +107,10 @@ def process_case(case_path, row):
 
 # Main processing
 df = pd.read_excel(dir)
-df_processed = pd.read_excel(dir_processed, index_col=0)
+if os.path.isfile(dir_processed):
+    df_processed = pd.read_excel(dir_processed, index_col=0)
+else:
+    df_processed = pd.DataFrame()
 processed_cases = list(df_processed.index)
 df = df[~df['time_stamp'].isin(processed_cases)]
 print(len(df))

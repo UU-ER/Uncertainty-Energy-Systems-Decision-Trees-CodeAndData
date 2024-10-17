@@ -10,30 +10,19 @@ from pyomo import environ as pyo
 
 import adopt_net0 as adopt
 
-def adapt_data(data_path, f):
 
-    set_time_series(data_path,
-                    round(f.loc[("global","cy")],0),
-                    f.loc[("global","os")],
-                    f.loc[("global","ss")],
-                    f.loc[("global","conv_cost")],
-                    f.loc[("global","value_h2")],
-                    )
+def run_model_from_sample(input_data_path, features, periods, f_lock):
 
-    set_distance_to_shore(data_path,
-                          f.loc[("global","d")])
+    # Copy data
+    with tempfile.TemporaryDirectory() as tmpdir:
+        print(tmpdir)
+        new_data_path = Path(tmpdir + "/data")
+        shutil.copytree(input_data_path, new_data_path)
+        print("Copied to", new_data_path)
 
-    set_conv_capacity(data_path,
-                    f.loc[("global","conv_cap")],
-                      f.loc[("global", "cy")],
-                      f.loc[("global", "os")],
-                      f.loc[("global", "ss")]
-                      )
+        adapt_data(new_data_path, features)
 
-    set_tec_costs(data_path, f)
-
-    set_netw_costs(data_path, f)
-
+        optimize(new_data_path, features, periods, f_lock)
 def optimize(data_path, f, p, f_lock):
 
     m = adopt.ModelHub()
@@ -62,6 +51,84 @@ def optimize(data_path, f, p, f_lock):
         m.write_results()
 
 
+    all_tecs = {}
+    all_tecs["onshore"] = {"Electrolyzer": True,
+                           "FuelCell": True,
+                           "Storage_Battery": True,
+                           "Storage_CAES": True,
+                           "Storage_H2_Cavern": True}
+    all_tecs["offshore"] = {"Electrolyzer_offshore": True,
+                            "Storage_Battery_offshore": True,
+                            "Storage_OffshorePumpedHydro": True}
+
+    tecs_installed = get_technology_sizes(m, all_tecs)
+
+    tec_idx = 1
+    for fix_tecs in tecs_installed:
+        for node in all_tecs.keys():
+            for tec in all_tecs[node].keys():
+                if (node, tec) in [fix_tecs]:
+                    all_tecs[node][tec] = True
+                else:
+                    all_tecs[node][tec] = False
+
+        m = fix_technology_sizes_zero(m, all_tecs)
+        if p:
+            m.data.model_config["reporting"]["case_name"][
+                "value"] = "TEST " + "run_" + str(f.name) + "prio2-" + str(tec_idx)
+        else:
+            m.data.model_config["reporting"]["case_name"][
+                "value"] = "run_" + str(f.name) + "prio2-" + str(tec_idx)
+
+        tec_idx +=1
+
+        m.solve()
+        with f_lock:
+            m.write_results()
+
+    if len(tecs_installed) > 1:
+        for node in all_tecs.keys():
+            for tec in all_tecs[node].keys():
+                if (node, tec) in tecs_installed.keys():
+                    all_tecs[node][tec] = True
+                else:
+                    all_tecs[node][tec] = False
+
+        m = fix_technology_sizes_zero(m, all_tecs)
+        if p:
+            m.data.model_config["reporting"]["case_name"][
+                "value"] = "TEST " + "run_" + str(f.name) + "prio2-all"
+        else:
+            m.data.model_config["reporting"]["case_name"][
+                "value"] = "run_" + str(f.name) + "prio2-all"
+
+        m.solve()
+        with f_lock:
+            m.write_results()
+
+def adapt_data(data_path, f):
+
+    set_time_series(data_path,
+                    round(f.loc[("global","cy")],0),
+                    f.loc[("global","os")],
+                    f.loc[("global","ss")],
+                    f.loc[("global","conv_cost")],
+                    f.loc[("global","value_h2")],
+                    )
+
+    set_distance_to_shore(data_path,
+                          f.loc[("global","d")])
+
+    set_conv_capacity(data_path,
+                    f.loc[("global","conv_cap")],
+                      f.loc[("global", "cy")],
+                      f.loc[("global", "os")],
+                      f.loc[("global", "ss")]
+                      )
+
+    set_tec_costs(data_path, f)
+
+    set_netw_costs(data_path, f)
 
 def set_tec_costs(input_data_path, features):
     """
@@ -118,20 +185,6 @@ def restrict_bidirectional_electricity(model):
 
     return model
 
-def run_model_from_sample(input_data_path, features, periods, f_lock):
-
-    # Copy data
-    with tempfile.TemporaryDirectory() as tmpdir:
-        print(tmpdir)
-        new_data_path = Path(tmpdir + "/data")
-        shutil.copytree(input_data_path, new_data_path)
-        print("Copied to", new_data_path)
-
-        adapt_data(new_data_path, features)
-
-        optimize(new_data_path, features, periods, f_lock)
-
-
 def set_conv_capacity(input_data_path, conv_cap, cy, f_offshore, f_self_sufficiency, f_demand=0.2):
     """
     Sets the conversion capacity
@@ -150,7 +203,6 @@ def set_conv_capacity(input_data_path, conv_cap, cy, f_offshore, f_self_sufficie
             "w") as json_file:
         json.dump(technologies, json_file, indent=4)
 
-
 def set_distance_to_shore(input_data_path, d):
     """
     Set the following value in the input data:
@@ -168,7 +220,6 @@ def set_distance_to_shore(input_data_path, d):
             input_data_path / "period1" / "network_topology" / "new" /
             netw / "distance.csv",
             sep=";")
-
 
 def set_time_series(input_data_path, cy, f_offshore, f_self_sufficiency,
                     f_conv_cost, f_value_h2, f_demand=0.2):
@@ -445,16 +496,6 @@ def fix_technology_sizes_zero(m, all_tecs):
 
     return m
 
-
-
-def unfix_technology_sizes(m, tecs):
-    for node in tecs.keys():
-        for tec in tecs[node].keys():
-            m.model[m.info_solving_algorithms[
-                "aggregation_model"]].periods["period1"].node_blocks[
-                node].tech_blocks_active[tec].var_size.unfix()
-    return m
-
 def get_technology_sizes(m, tecs):
     tec_sizes = {}
 
@@ -468,254 +509,3 @@ def get_technology_sizes(m, tecs):
 
     return tec_sizes
 
-
-def run_model(climate_year, distance, self_sufficiency, offshore_share, demand_s, f,
-              data_path, test_p, f_lock):
-    def run_prio(m, tecs_fixed):
-        for node in all_tecs.keys():
-            for tec in all_tecs[node].keys():
-                if (node, tec) in tecs_fixed:
-                    all_tecs[node][tec] = True
-                else:
-                    all_tecs[node][tec] = False
-
-        m = fix_technology_sizes_zero(m, all_tecs)
-
-        case_name = (prio_name +
-                     "_cy" + str(climate_year) +
-                     "_d" + str(distance) +
-                     "_ss" + str(self_sufficiency) +
-                     "_os" + str(offshore_share) +
-                     "_conv_cost" + str(conv_cost) +
-                     "_emission_red" + str(emission_red) +
-                     "_conv_cap" + str(round(conv_cap,2))
-                     )
-
-        if test_p:
-            m.data.model_config["reporting"]["case_name"][
-                "value"] = "TEST " + case_name
-        else:
-            m.data.model_config["reporting"]["case_name"][
-                "value"] = case_name
-
-        m.solve()
-        with f_lock:
-            m.write_results()
-
-        if m.solution.solver.termination_condition in [
-            pyo.TerminationCondition.infeasibleOrUnbounded,
-            pyo.TerminationCondition.infeasible,
-            pyo.TerminationCondition.unbounded,
-        ]:
-            tecs_installed = {}
-        else:
-            tecs_installed = get_technology_sizes(m, all_tecs)
-
-        return tecs_installed
-
-    all_tecs = {}
-    all_tecs["onshore"] = {"Electrolyzer": True,
-                           "FuelCell": True,
-                           "Storage_Battery": True,
-                           "Storage_CAES": True,
-                           "Storage_H2_Cavern": True}
-    all_tecs["offshore"] = {"Electrolyzer_offshore": True,
-                            "Storage_Battery_offshore": True,
-                            "Storage_OffshorePumpedHydro": True}
-
-
-    temp_folder_name = (
-            "cy" + str(climate_year) +
-            "_d" + str(distance) +
-            "_ss" + str(self_sufficiency) +
-            "_os" + str(offshore_share)
-    )
-    print(temp_folder_name)
-
-    with tempfile.TemporaryDirectory() as tmpdir:
-        print(tmpdir)
-        temp_folder = os.path.join(tmpdir, temp_folder_name)
-        shutil.copytree(data_path, temp_folder)
-        print("Copied to", temp_folder)
-
-        set_data_baseline(Path(temp_folder),
-                          climate_year,
-                          distance,
-                          demand_s,
-                          offshore_share,
-                          self_sufficiency)
-
-        m = adopt.ModelHub()
-        if test_p:
-            m.read_data(Path(temp_folder),
-                        start_period=0,
-                        end_period=test_p)
-        else:
-            m.read_data(Path(temp_folder))
-
-        m.construct_model()
-        m.construct_balances()
-
-        for conv_cost in f["conv_cost"]:
-            # Run No Storage
-            case_name = ("BL_" +
-                         "cy" + str(climate_year) +
-                         "_d" + str(distance) +
-                         "_ss" + str(self_sufficiency) +
-                         "_os" + str(offshore_share) +
-                         "_conv_cost" + str(conv_cost)
-                         )
-            print(case_name)
-
-            m = adapt_conversion_costs(m, conv_cost)
-            m = fix_technology_sizes_zero(m, all_tecs)
-
-            if test_p:
-                m.data.model_config["reporting"]["case_name"][
-                    "value"] = "TEST " + case_name
-            else:
-                m.data.model_config["reporting"]["case_name"][
-                    "value"] = case_name
-
-            m.solve()
-            with f_lock:
-                m.write_results()
-
-            model = m.model[m.info_solving_algorithms[
-                "aggregation_model"]].periods["period1"]
-            bl_emissions = model.var_emissions_net.value
-
-            # Run with storage
-            conv_cap = 1
-            m = unfix_technology_sizes(m, all_tecs)
-            emission_red_feasible = True
-            em_index = 0
-            while emission_red_feasible and em_index <= len(f["emission_red"]) - 1:
-
-                # PRIO 0
-                emission_red = f["emission_red"][em_index]
-
-                case_name = ("Storage_Prio0_" +
-                             "cy" + str(climate_year) +
-                             "_d" + str(distance) +
-                             "_ss" + str(self_sufficiency) +
-                             "_os" + str(offshore_share) +
-                             "_conv_cost" + str(conv_cost) +
-                             "_emission_red" + str(emission_red) +
-                             "_conv_cap" + str(1)
-                             )
-
-                emission_limit = emission_red * bl_emissions
-                m = adapt_emission_lim(m, emission_limit)
-
-                if test_p:
-                    m.data.model_config["reporting"]["case_name"][
-                        "value"] = "TEST " + case_name
-                else:
-                    m.data.model_config["reporting"]["case_name"][
-                        "value"] = case_name
-
-                m.solve()
-                with f_lock:
-                    m.write_results()
-
-                if m.solution.solver.termination_condition in [
-                    pyo.TerminationCondition.infeasibleOrUnbounded,
-                    pyo.TerminationCondition.infeasible,
-                    pyo.TerminationCondition.unbounded,
-                ]:
-                    emission_red_feasible = False
-
-                if emission_red_feasible:
-                    tecs_installed = get_technology_sizes(m, all_tecs)
-
-                    # PRIO 1
-                    sub_prio1 = 1
-                    for tec_installed0 in tecs_installed:
-                        prio_name = "Storage_Prio1-" + str(sub_prio1)
-                        tecs_installed1 = run_prio(m, [tec_installed0])
-                        sub_prio1 = sub_prio1 + 1
-
-                        sub_prio2 = 1
-                        for tec_installed1 in tecs_installed1:
-                            prio_name = "Storage_Prio2-" + str(sub_prio2)
-                            tecs_to_zero2 = [tec_installed0, tec_installed1]
-                            tecs_installed2 = run_prio(m, tecs_to_zero2)
-                            sub_prio2 = sub_prio2 + 1
-
-                            sub_prio3 = 1
-                            for tec_installed2 in tecs_installed2:
-                                prio_name = "Storage_Prio3-" + str(sub_prio3)
-                                tecs_to_zero3 = tecs_to_zero2 + [tec_installed2]
-                                run_prio(m, tecs_to_zero3)
-                                sub_prio3 = sub_prio3 + 1
-
-
-
-                em_index += 1
-
-                if emission_red_feasible:
-                    conv_cap_feasible = True
-                    conv_cap_index = 0
-                    while conv_cap_feasible and conv_cap_index <= len(
-                            f["conv_cap"]) - 1:
-                        conv_cap = f["conv_cap"][conv_cap_index]
-
-                        case_name = ("Storage_Prio0_" +
-                                     "cy" + str(climate_year) +
-                                     "_d" + str(distance) +
-                                     "_ss" + str(self_sufficiency) +
-                                     "_os" + str(offshore_share) +
-                                     "_conv_cost" + str(conv_cost) +
-                                     "_emission_red" + str(emission_red) +
-                                     "_conv_cap" + str(round(conv_cap,2))
-                                     )
-
-                        m = adapt_conv_cap(m, conv_cap)
-
-                        if test_p:
-                            m.data.model_config["reporting"]["case_name"][
-                                "value"] = "TEST " + case_name
-                        else:
-                            m.data.model_config["reporting"]["case_name"][
-                                "value"] = case_name
-                        m = unfix_technology_sizes(m, all_tecs)
-
-                        m.solve()
-                        with f_lock:
-                            m.write_results()
-
-                        if m.solution.solver.termination_condition in [
-                            pyo.TerminationCondition.infeasibleOrUnbounded,
-                            pyo.TerminationCondition.infeasible,
-                            pyo.TerminationCondition.unbounded,
-                        ]:
-                            conv_cap_feasible = False
-
-
-                        if conv_cap_feasible:
-                            tecs_installed = get_technology_sizes(m, all_tecs)
-
-                            # PRIO 1
-                            sub_prio1 = 1
-                            for tec_installed0 in tecs_installed:
-                                prio_name = "Storage_Prio1-" + str(sub_prio1)
-                                tecs_installed1 = run_prio(m, [tec_installed0])
-
-                                sub_prio2 = 1
-                                for tec_installed1 in tecs_installed1:
-                                    prio_name = "Storage_Prio2-" + str(sub_prio2)
-                                    tecs_to_zero2 = [tec_installed0, tec_installed1]
-                                    tecs_installed2 = run_prio(m, tecs_to_zero2)
-                                    sub_prio2 = sub_prio2 + 1
-
-                                    sub_prio3 = 1
-                                    for tec_installed2 in tecs_installed2:
-                                        prio_name = "Storage_Prio3-" + str(sub_prio3)
-                                        tecs_to_zero3 = tecs_to_zero2 + [tec_installed2]
-                                        run_prio(m, tecs_to_zero3)
-                                        sub_prio3 = sub_prio3 + 1
-
-                                sub_prio1 = sub_prio1 + 1
-
-                        conv_cap_index += 1
