@@ -12,6 +12,9 @@ root = Path("//ad.geo.uu.nl/Users/StaffUsers/6574114/EhubResults/StorageOffshore
 
 dir = root / "Summary.xlsx"
 dir_processed = root / "Summary_processed.xlsx"
+# dir_sample = Path("../data/DataSample.csv")
+dir_sample = Path(r"C:\Users\6574114\PycharmProjects\PyHubProductive\offshore_storage"
+                  r"\data\DataSample.csv")
 def add_prefix_to_keys(dictionary, prefix):
     new_dict = {}
     for key, value in dictionary.items():
@@ -43,7 +46,7 @@ def process_case(case_path, row):
     demand_dict[case_path] = {'demand': demand_df.sum()}
 
     # Curtailment
-    max_re = demand_df.sum() * row["ss"]
+    max_re = demand_df.sum() * row[("global", "ss")]
     generic_production_df = df_case.loc[:, :, 'electricity', 'generic_production']
     curtailment = max_re - generic_production_df.sum()
     curtailment_dict_tot[case_path] = {'curtailment_total': curtailment}
@@ -107,21 +110,15 @@ def process_case(case_path, row):
 
 # Main processing
 df = pd.read_excel(dir)
-if os.path.isfile(dir_processed):
-    df_processed = pd.read_excel(dir_processed, index_col=0)
-else:
-    df_processed = pd.DataFrame()
-processed_cases = list(df_processed.index)
-df = df[~df['time_stamp'].isin(processed_cases)]
-print(len(df))
-df['cy'] = df['case'].str.extract(r'_cy(\d+\.?\d*)').astype(float)
-df['d'] = df['case'].str.extract(r'_d(\d+\.?\d*)').astype(float)
-df['ss'] = df['case'].str.extract(r'_ss(\d+\.?\d*)').astype(float)
-df['os'] = df['case'].str.extract(r'_os(\d+\.?\d*)').astype(float)
-df['conv_cap'] = df['case'].str.extract(r'_conv_cap(\d+\.?\d*)').astype(float)
-df['conv_cost'] = df['case'].str.extract(r'_conv_cost(\d+\.?\d*)').astype(float)
-df['emission_red'] = df['case'].str.extract(r'_emission_red(\d+\.?\d*)').astype(float)
-df['Priority'] = df['case'].str.extract(r'_Prio(\d+\-?\d*)').astype(str)
+df['run'] = df['case'].str.extract(r'run_(\d+)').astype(int)
+
+df_sample = pd.read_csv(dir_sample, header=[0,1])
+df_sample = df_sample.reset_index()
+df_sample.columns = df_sample.columns.to_flat_index()
+
+df = df.merge(df_sample, left_on="run",right_index=True)
+
+df=df[0:2]
 
 curtailment_dict_tot = {}
 curtailment_dict_frac = {}
@@ -176,9 +173,9 @@ df_appended = pd.merge(df_appended, tec_c, right_index=True, left_index=True, ho
 df_appended = pd.merge(df_appended, tec_d, right_index=True, left_index=True, how="left")
 df_appended = pd.merge(df_appended, demand_all, right_index=True, left_index=True, how="left")
 
-df_final = pd.concat([df_processed, df_appended])
+# df_final = pd.concat([df_processed, df_appended])
 
-df_final.to_excel(dir_processed, merge_cells=False)
+df_appended.to_excel(dir_processed, merge_cells=False)
 # df = df.set_index(['Case', 'Subcase'])
 # df.to_excel(dir_processed, merge_cells=False)
 
