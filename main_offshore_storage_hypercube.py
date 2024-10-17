@@ -7,12 +7,16 @@ import multiprocessing
 import time
 
 import adopt_net0 as adopt
-from offshore_storage.utilities import (run_model_from_sample)
+from offshore_storage.utilities import (run_model_from_sample, sample)
 
 if __name__ == '__main__':
     # Testing parameters
-    test_loop = 50
+    test_loop = 1
     test_periods = 50
+    create_sample = 1
+
+    if create_sample:
+        sample(test_loop)
 
     # Paths
     sample_data_path = Path("offshore_storage/data/DataSample.csv")

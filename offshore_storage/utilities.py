@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pandas as pd
 from pyomo import environ as pyo
+from scipy.stats import qmc
 
 import adopt_net0 as adopt
 
@@ -509,3 +510,23 @@ def get_technology_sizes(m, tecs):
 
     return tec_sizes
 
+
+def sample(n_samples):
+    ranges = pd.read_excel("./offshore_storage/data/DataRanges_Sampling.xlsx")
+    # ranges = pd.read_excel("../data/DataRanges_Sampling.xlsx")
+    ranges = ranges.set_index(["Var_type", "Var"])
+
+    var_names = ranges.index
+
+    lb = ranges["min"].to_list()
+    ub = ranges["max"].to_list()
+
+    sampler = qmc.LatinHypercube(d=len(ranges))
+    sample = sampler.random(n=n_samples)
+
+    sample_scaled = qmc.scale(sample, lb, ub)
+
+    sample_scaled = pd.DataFrame(sample_scaled)
+    sample_scaled.columns = var_names
+
+    sample_scaled.to_csv("./offshore_storage/data/DataSample.csv")
