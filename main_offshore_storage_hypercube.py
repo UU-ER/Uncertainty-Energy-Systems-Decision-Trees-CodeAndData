@@ -11,8 +11,8 @@ from offshore_storage.utilities import (run_model_from_sample, sample)
 
 if __name__ == '__main__':
     # Testing parameters
-    test_loop = 2000
-    create_sample = 0
+    test_loop = 1000
+    create_sample = 1
     test_periods = 0
 
     if create_sample:
