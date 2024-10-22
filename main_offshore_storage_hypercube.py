@@ -11,9 +11,9 @@ from offshore_storage.utilities import (run_model_from_sample, sample)
 
 if __name__ == '__main__':
     # Testing parameters
-    test_loop = 1
-    test_periods = 50
-    create_sample = 1
+    test_loop = 2000
+    create_sample = 0
+    test_periods = 0
 
     if create_sample:
         sample(test_loop)
@@ -26,7 +26,7 @@ if __name__ == '__main__':
     adopt.copy_technology_data(input_data_path,
                                "offshore_storage/data/technology_files")
 
-    # Read sample
+    # Read samples
     sample = pd.read_csv(sample_data_path, header=[0,1])
 
     if test_loop:
@@ -38,7 +38,7 @@ if __name__ == '__main__':
     # Run model
     workers = os.cpu_count()
 
-    with concurrent.futures.ProcessPoolExecutor(max_workers=int(0.95*workers)) as executor:
+    with concurrent.futures.ProcessPoolExecutor(max_workers=int(workers/4)) as executor:
         futures = [executor.submit(run_model_from_sample, input_data_path, f, test_periods, file_lock) for _, f in sample.iterrows()]
     #
     # for idx, f in sample.iterrows():

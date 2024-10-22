@@ -97,11 +97,11 @@
         },
         "timelim": {
             "description": "Value to define time limit in hours.",
-            "value": 10
+            "value": 20
         },
         "threads": {
             "description": "Value to define number of threads (default is maximum available).",
-            "value": 0
+            "value": 4
         },
         "mipfocus": {
             "description": "Modifies high level solution strategy.",
@@ -115,7 +115,7 @@
         },
         "nodefilestart": {
             "description": "Parameter to decide when nodes are compressed and written to disk.",
-            "value": 60
+            "value": 200
         },
         "method": {
             "description": "Defines algorithm used to solve continuous models.",
@@ -128,7 +128,7 @@
                 4,
                 5
             ],
-            "value": -1
+            "value": 2
         },
         "heuristics": {
             "description": "Parameter to determine amount of time spent in MIP heuristics.",
