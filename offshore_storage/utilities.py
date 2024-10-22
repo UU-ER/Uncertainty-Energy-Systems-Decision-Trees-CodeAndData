@@ -251,16 +251,17 @@ def set_time_series(input_data_path, cy, f_offshore, f_self_sufficiency,
 
 
     # NETWORK MAX SIZE
-    size = pd.read_csv(
-        input_data_path / "period1" / "network_topology" / "new" /
-        "electricityOffshore" / "size_max_arcs.csv",
-        sep=";", index_col=0)
-    size.loc["onshore", "offshore"] = max(p_offshore) * 1.1
-    size.loc["offshore", "onshore"] = max(p_offshore) * 1.1
-    size.to_csv(
-        input_data_path / "period1" / "network_topology" / "new" /
-        "electricityOffshore" / "size_max_arcs.csv",
-        sep=";")
+    for netw in ["electricityOffshore", "hydrogenOffshore"]:
+        size = pd.read_csv(
+            input_data_path / "period1" / "network_topology" / "new" /
+            netw / "size_max_arcs.csv",
+            sep=";", index_col=0)
+        size.loc["onshore", "offshore"] = max(p_offshore) * 1.1
+        size.loc["offshore", "onshore"] = max(p_offshore) * 1.1
+        size.to_csv(
+            input_data_path / "period1" / "network_topology" / "new" /
+            netw / "size_max_arcs.csv",
+            sep=";")
 
     # GAS IMPORTS
     adopt.fill_carrier_data(input_data_path, max(demand) * 2, ["Import limit"],

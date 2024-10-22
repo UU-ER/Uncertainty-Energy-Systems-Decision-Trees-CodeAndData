@@ -14,7 +14,7 @@ dir = root / "Summary.xlsx"
 dir_processed = root / "Summary_processed.xlsx"
 # dir_sample = Path("../data/DataSample.csv")
 dir_sample = Path(r"C:\Users\6574114\PycharmProjects\PyHubProductive\offshore_storage"
-                  r"\data\DataSample.csv")
+                  r"\data\DataSample_original.csv")
 def add_prefix_to_keys(dictionary, prefix):
     new_dict = {}
     for key, value in dictionary.items():
@@ -185,7 +185,7 @@ df_appended = pd.merge(df_appended, demand_all, right_index=True, left_index=Tru
 # Rename cols of features
 data = df_appended.drop(columns=[('index', ''), ('Var_type', 'Var'),])
 cols_renamed = {
-("global", "ss"): "ss", 
+("global", "ss"): "ss",
 ("global", "os"): "os",
 ("global", "d"): "d",
 ("global", "conv_cost"): "conv_cost",
@@ -202,7 +202,7 @@ cols_renamed = {
 ("Storage_Battery_offshore", "capex_charging_power"): "Storage_Battery_offshore-capex_charging_power",
 ("Storage_CAES", "unit_capex"): "Storage_CAES-unit_capex",
 ("Storage_CAES", "capex_charging_power"): "Storage_CAES-capex_charging_power",
-("Storage_H2_Cavern", "unit_capex"): "Storage_H2_Cavern-unit_capex", 
+("Storage_H2_Cavern", "unit_capex"): "Storage_H2_Cavern-unit_capex",
 ("Storage_H2_Cavern", "capex_charging_power"): "Storage_H2_Cavern-capex_charging_power",
 ("Electrolyzer", "unit_capex"): "Electrolyzer-unit_capex",
 ("FuelCell", "unit_capex"): "FuelCell-unit_capex",
