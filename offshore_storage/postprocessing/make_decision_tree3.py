@@ -36,12 +36,15 @@ results_dir = Path("C:/Users/6574114/OneDrive - Universiteit Utrecht/Offshore "
 dir = root / "Summary_processed.xlsx"
 data = pd.read_excel(dir, index_col=0)
 
-dependent_vars = ["Offshore_storage", "Hydrogen_storage", "Hydrogen_export",
-                  "Storage_Battery_installed", "Electrolyzer_offshore_installed",
-       "Storage_OffshorePumpedHydro_installed",
-       "Storage_Battery_offshore_installed", "Storage_CAES_installed",
-       "Storage_H2_Cavern_installed", "Electrolyzer_installed",
-       "FuelCell_installed"]
+dependent_vars = ["Offshore_storage", "Hydrogen_storage",
+                  "Hydrogen_export", "Hydrogen_transport"
+                  ]
+# dependent_vars = ["Offshore_storage", "Hydrogen_storage", "Hydrogen_export", "Hydrogen_transport"
+#                   "Storage_Battery_installed", "Electrolyzer_offshore_installed",
+#        "Storage_OffshorePumpedHydro_installed",
+#        "Storage_Battery_offshore_installed", "Storage_CAES_installed",
+#        "Storage_H2_Cavern_installed", "Electrolyzer_installed",
+#        "FuelCell_installed"]
 # dependent_vars = ["Offshore_storage"]
 independent_vars = ["ss", "os", "d", "conv_cost", "conv_cap",
            "cy", "value_h2", "on_offshore_connection",
