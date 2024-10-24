@@ -30,7 +30,7 @@ def get_relevant_cases(t):
 
 # Path & Load data
 root = Path("//ad.geo.uu.nl/Users/StaffUsers/6574114/EhubResults/StorageOffshore"
-         "/Results_Hypercube/")
+         "/Results_Hypercube_wrongH2pipelinedata/")
 results_dir = Path("C:/Users/6574114/OneDrive - Universiteit Utrecht/Offshore "
                    "Storage_Full Paper/Results/")
 dir = root / "Summary_processed.xlsx"

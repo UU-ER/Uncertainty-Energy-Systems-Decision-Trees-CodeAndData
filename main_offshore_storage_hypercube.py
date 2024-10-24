@@ -12,7 +12,7 @@ from offshore_storage.utilities import (run_model_from_sample, sample)
 if __name__ == '__main__':
     # Testing parameters
     test_loop = 1000
-    create_sample = 1
+    create_sample = 0
     test_periods = 0
 
     if create_sample:
@@ -28,6 +28,8 @@ if __name__ == '__main__':
 
     # Read samples
     sample = pd.read_csv(sample_data_path, header=[0,1])
+    sample[("global","cy")] = 2009
+
 
     if test_loop:
         sample = sample[0:test_loop]
