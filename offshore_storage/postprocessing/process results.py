@@ -14,7 +14,7 @@ dir = root / "Summary.xlsx"
 dir_processed = root / "Summary_processed.xlsx"
 # dir_sample = Path("../data/DataSample.csv")
 dir_sample = Path(r"C:\Users\6574114\PycharmProjects\PyHubProductive\offshore_storage"
-                  r"\data\DataSample_original.csv")
+                  r"\data\DataSample.csv")
 def add_prefix_to_keys(dictionary, prefix):
     new_dict = {}
     for key, value in dictionary.items():

@@ -19,7 +19,7 @@
     "carrier": "hydrogen",
     "allow_only_one_direction": 0,
     "allow_only_one_direction_precise": 0,
-    "loss": 4e-05,
+    "loss": 0.000021,
     "min_transport": 0,
     "loss2emissions": 0,
     "emissionfactor": 0,
