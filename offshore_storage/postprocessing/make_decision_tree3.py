@@ -29,14 +29,8 @@ def get_relevant_cases(t):
     rel = pd.concat(other_relevant_data)
     return rel
 
-# Path & Load data
-root = Path("//ad.geo.uu.nl/Users/StaffUsers/6574114/EhubResults/StorageOffshore"
-         "/Results_Hypercube_wrongH2pipelinedata/")
-results_dir = Path("C:/Users/6574114/OneDrive - Universiteit Utrecht/Offshore "
-                   "Storage_Full Paper/Results/")
-dir = root / "Summary_processed.xlsx"
-data = pd.read_excel(dir, index_col=0)
-
+# SETTINGS
+include_caes = False
 dependent_vars = ["Offshore_storage", "Hydrogen_storage",
                   "Hydrogen_export", "Hydrogen_transport"
                   ]
@@ -46,7 +40,7 @@ dependent_vars = ["Offshore_storage", "Hydrogen_storage",
 #        "Storage_Battery_offshore_installed", "Storage_CAES_installed",
 #        "Storage_H2_Cavern_installed", "Electrolyzer_installed",
 #        "FuelCell_installed"]
-# dependent_vars = ["Offshore_storage"]
+
 independent_vars = ["ss", "os", "d", "conv_cost", "conv_cap", "value_h2", "on_offshore_connection",
            "Storage_Battery-unit_capex", "Storage_Battery-capex_charging_power",
            "Electrolyzer_offshore-unit_capex",
@@ -60,8 +54,19 @@ independent_vars = ["ss", "os", "d", "conv_cost", "conv_cap", "value_h2", "on_of
            "FuelCell-unit_capex", "electricityOffshore-gamma",
            "hydrogenOffshore-gamma"]
 
+# Path & Load data
+root = Path("//ad.geo.uu.nl/Users/StaffUsers/6574114/EhubResults/StorageOffshore"
+         "/Results_Hypercube_wrongH2pipelinedata/")
+results_dir = Path("C:/Users/6574114/OneDrive - Universiteit Utrecht/Offshore "
+                   "Storage_Full Paper/Results/")
+dir = root / "Summary_processed.xlsx"
+data = pd.read_excel(dir, index_col=0)
+
 # Filter data
 data = data[data["solver_status"]=="optimal"]
+if not include_caes:
+    data = data[data["Storage_CAES_installed"] == 0]
+
 data = data[["total_npv", "Priority", "run"] + dependent_vars + independent_vars]
 
 # SUMMARY STATS
