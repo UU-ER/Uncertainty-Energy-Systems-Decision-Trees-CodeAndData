@@ -1,14 +1,15 @@
+import dtreeviz
 import pandas as pd
 from pathlib import  Path
 from sklearn import tree
-from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor
+from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor, export_graphviz
 import matplotlib.pyplot as plt
 import numpy as np
 from sklearn.model_selection import train_test_split
 from sklearn.linear_model import LinearRegression
 from sklearn.ensemble import RandomForestRegressor, RandomForestClassifier
 from sklearn.metrics import accuracy_score
-
+import graphviz
 
 def get_relevant_cases(t):
     rel_data = data[(data["Priority"] == "1")]
@@ -46,8 +47,7 @@ dependent_vars = ["Offshore_storage", "Hydrogen_storage",
 #        "Storage_H2_Cavern_installed", "Electrolyzer_installed",
 #        "FuelCell_installed"]
 # dependent_vars = ["Offshore_storage"]
-independent_vars = ["ss", "os", "d", "conv_cost", "conv_cap",
-           "cy", "value_h2", "on_offshore_connection",
+independent_vars = ["ss", "os", "d", "conv_cost", "conv_cap", "value_h2", "on_offshore_connection",
            "Storage_Battery-unit_capex", "Storage_Battery-capex_charging_power",
            "Electrolyzer_offshore-unit_capex",
            "Storage_OffshorePumpedHydro-unit_capex",
@@ -91,6 +91,10 @@ for threshold in thresholds:
     summary_stats.append(summary_stats_append)
 
 pd.concat(summary_stats).to_excel(results_dir / "SummaryStats.xlsx")
+pd.concat(summary_stats)[~pd.concat(summary_stats).index.str.contains(
+    "count")].sort_index().round(5)[dependent_vars].to_latex(
+    buf=results_dir / "SummaryStats.tex",
+    caption="Summary statistics for different thresholds")
 
 # ML
 threshold_used = 0.9
@@ -116,8 +120,12 @@ for dependent_var in dependent_vars:
     importances = rf.feature_importances_
     forest_importances = pd.Series(importances, index=features.columns)
 
-    forest_importances.to_excel(results_dir / Path("FeatureImportances_RF_" +
+    forest_importances.sort_values().to_excel(results_dir / Path(
+        "FeatureImportances_RF_" +
                                                    dependent_var + ".xlsx"))
+    forest_importances.sort_values().round(4).to_latex(
+        buf=results_dir / Path("FeatureImportances_RF_" + dependent_var + ".tex"),
+        caption="Feature Importance for " + dependent_var)
 
     # Decision Tree
     dtree = DecisionTreeClassifier()
@@ -146,7 +154,33 @@ for dependent_var in dependent_vars:
     for depth in depths:
         clf = DecisionTreeClassifier(random_state=0, max_depth=depth)
         clf.fit(X_train, y_train)
-        tree.plot_tree(clf, feature_names=features.columns, proportion=True)
+
+        text_representation = tree.export_text(clf, feature_names=features.columns,
+                                               class_names=["No","Yes"])
+        print(text_representation)
+
+        dot_data = export_graphviz(clf, out_file=None,
+                        feature_names=independent_vars,
+                        filled=False,
+                        rounded=True,
+                        special_characters=True,
+                        class_names=["Yes","No"],
+                       )
+        graph = graphviz.Source(dot_data)
+        # graph.render("decision_tree")  # Save to file
+        graph.view()
+
+        viz_model  = dtreeviz.model(clf, X_train, y_train,
+                       target_name="target",
+                       feature_names=features.columns,
+                       class_names=["No","Yes"])
+
+        v = viz_model.view()
+        v.show()
+
+
+        tree.plot_tree(clf, feature_names=features.columns, proportion=True,
+                       class_names=True)
 
         plt.savefig(results_dir / "trees" / Path("Tree_" + dependent_var + str(
             depth) + ".jpg"), dpi=400)
