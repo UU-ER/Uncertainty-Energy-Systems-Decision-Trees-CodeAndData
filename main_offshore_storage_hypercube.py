@@ -24,7 +24,6 @@ if __name__ == '__main__':
     # Read samples
     sample = pd.read_csv(sample_data_path, header=[0,1])
 
-
     if test_loop:
         sample = sample[0:test_loop]
 
