@@ -101,7 +101,7 @@
         },
         "threads": {
             "description": "Value to define number of threads (default is maximum available).",
-            "value": 4
+            "value": 3
         },
         "mipfocus": {
             "description": "Modifies high level solution strategy.",

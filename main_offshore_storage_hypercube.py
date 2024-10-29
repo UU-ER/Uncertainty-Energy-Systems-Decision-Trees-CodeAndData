@@ -57,7 +57,8 @@ if __name__ == '__main__':
     # Run model
     workers = os.cpu_count()
 
-    with concurrent.futures.ProcessPoolExecutor(max_workers=int(workers/3)) as executor:
+    with (concurrent.futures.ProcessPoolExecutor(max_workers=int(workers/2.6)) as
+          executor):
         futures = [executor.submit(run_model_from_sample, input_data_path, f, test_periods, file_lock) for _, f in sample.iterrows()]
     #
     # for idx, f in sample.iterrows():
