@@ -7,14 +7,14 @@ import os
 
 # Path
 root = Path("//ad.geo.uu.nl/Users/StaffUsers/6574114/EhubResults/StorageOffshore"
-         "/Results_Hypercube/")
+         "/Results_Hypercube_2009/")
 
 
 dir = root / "Summary.xlsx"
 dir_processed = root / "Summary_processed.xlsx"
 # dir_sample = Path("../data/DataSample.csv")
 dir_sample = Path(r"C:\Users\6574114\PycharmProjects\PyHubProductive\offshore_storage"
-                  r"\data\DataSample.csv")
+                  r"\data\DataSample_2009.csv")
 def add_prefix_to_keys(dictionary, prefix):
     new_dict = {}
     for key, value in dictionary.items():
@@ -239,6 +239,7 @@ data["Offshore_storage"] = ((data['Storage_Battery_offshore_installed'] > 0) |
                             (data['Storage_OffshorePumpedHydro_installed'] > 0)).astype(int)
 data["Hydrogen_storage"] = ((data['Storage_H2_Cavern_installed'] > 0)).astype(int)
 data["Hydrogen_export"] = ((data['cost_exports'] < -0.1)).astype(int)
+data["Onshore_storage"] = data["Storage_Battery_installed"].apply(lambda x: 1 if x > 0.1 else 0)
 
 # round ints
 data["cy"] = round(data["cy"],0).astype(int)
