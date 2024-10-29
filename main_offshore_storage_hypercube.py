@@ -4,18 +4,29 @@ import pandas as pd
 from pathlib import Path
 import concurrent.futures
 import multiprocessing
+import datetime
+import time
+import json
+import shutil
 
 import adopt_net0 as adopt
 from offshore_storage.utilities import (run_model_from_sample, sample)
 
 if __name__ == '__main__':
-    # Testing parameters
-    test_loop = 1000
-    test_periods = 0
+    # main parameters
+    n = 5
+    test_periods = 10
+    result_path = Path(r"\\ad.geo.uu.nl\Users\StaffUsers\6574114\EhubResults"
+                       r"\StorageOffshore\Results_HighTRL")
+
+    # Sample
+    time_stamp = str(datetime.datetime.fromtimestamp(time.time()).strftime(
+        "%Y%m%d%H%M%S"))
+
+    sample_data_path = sample(n, time_stamp)
 
     # Paths
-    sample_data_path = Path("offshore_storage/data/DataSample_2009.csv")
-    input_data_path = Path("offshore_storage/model_input")
+    input_data_path = Path("offshore_storage/model_input_high_trl")
 
     # Copy technology data
     adopt.copy_technology_data(input_data_path,
@@ -24,11 +35,23 @@ if __name__ == '__main__':
     # Read samples
     sample = pd.read_csv(sample_data_path, header=[0,1])
 
-    if test_loop:
-        sample = sample[0:test_loop]
-
     # File lock
     file_lock = multiprocessing.Manager().Lock()
+
+    # Result path creation
+    os.makedirs(result_path, exist_ok=True)
+
+    # Save path to json
+    with open(input_data_path / "ConfigModel.json", "r") as json_file:
+        config = json.load(json_file)
+    config["reporting"]["save_summary_path"]["value"] = result_path.absolute().as_posix()
+    config["reporting"]["save_path"]["value"] = result_path.absolute().as_posix()
+    with open(input_data_path / "ConfigModel.json", "w") as json_file:
+        json.dump(config, json_file, indent=4)
+
+    # Copy sample
+    shutil.copyfile(sample_data_path, result_path / ("DataSample" + time_stamp +
+                                                     ".csv"))
 
     # Run model
     workers = os.cpu_count()

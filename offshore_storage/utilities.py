@@ -4,6 +4,7 @@ import shutil
 import tempfile
 import time
 from pathlib import Path
+from pyomo.environ import Param
 
 import pandas as pd
 from pyomo import environ as pyo
@@ -52,15 +53,7 @@ def optimize(data_path, f, p, f_lock):
         m.write_results()
 
 
-    all_tecs = {}
-    all_tecs["onshore"] = {"Electrolyzer": True,
-                           "FuelCell": True,
-                           "Storage_Battery": True,
-                           "Storage_CAES": True,
-                           "Storage_H2_Cavern": True}
-    all_tecs["offshore"] = {"Electrolyzer_offshore": True,
-                            "Storage_Battery_offshore": True,
-                            "Storage_OffshorePumpedHydro": True}
+    all_tecs = get_all_tecs(m)
 
     tecs_installed = get_technology_sizes(m, all_tecs)
 
@@ -128,8 +121,26 @@ def adapt_data(data_path, f):
                       )
 
     set_tec_costs(data_path, f)
+    set_h2_intake(data_path, f)
 
     set_netw_costs(data_path, f)
+
+
+def set_h2_intake(input_data_path, features):
+    """
+    Sets the h2 intake of the CCPP
+    """
+    tec_data_path = (input_data_path / "period1" / "node_data" / "onshore" /
+                     "technology_data" / "GasTurbine_simple.json")
+    with open(tec_data_path, "r") as json_file:
+        tec_data = json.load(json_file)
+
+    # h2 intake
+    tec_data["Performance"]["max_input"]["hydrogen"] = features.loc[("global",
+                                                                     "h2_intake")]
+
+    with open(tec_data_path, "w") as json_file:
+        json.dump(tec_data, json_file, indent=4)
 
 def set_tec_costs(input_data_path, features):
     """
@@ -482,6 +493,20 @@ def adapt_conv_cap(m, conv_cap):
 
     return m
 
+def get_all_tecs(m):
+    all_tecs = {}
+    for node in m.model[m.info_solving_algorithms[
+        "aggregation_model"]].periods["period1"].node_blocks:
+        b_node = m.model[m.info_solving_algorithms[
+            "aggregation_model"]].periods["period1"].node_blocks[node]
+        all_tecs[node] = {}
+        for tec in b_node.tech_blocks_active:
+            b_tec =  b_node.tech_blocks_active[tec]
+            if not isinstance(b_tec.var_size, Param):
+                all_tecs[node][tec] = True
+
+    return all_tecs
+
 
 def fix_technology_sizes_zero(m, all_tecs):
 
@@ -512,9 +537,8 @@ def get_technology_sizes(m, tecs):
     return tec_sizes
 
 
-def sample(n_samples):
+def sample(n_samples, t):
     ranges = pd.read_excel("./offshore_storage/data/DataRanges_Sampling.xlsx")
-    # ranges = pd.read_excel("../data/DataRanges_Sampling.xlsx")
     ranges = ranges.set_index(["Var_type", "Var"])
 
     var_names = ranges.index
@@ -532,4 +556,8 @@ def sample(n_samples):
 
     sample_scaled[("global", "cy")] = 2009
 
-    sample_scaled.to_csv("./offshore_storage/data/DataSample.csv")
+    save_path = "./offshore_storage/data/DataSample" + t + ".csv"
+
+    sample_scaled.to_csv(save_path)
+
+    return Path(save_path)
