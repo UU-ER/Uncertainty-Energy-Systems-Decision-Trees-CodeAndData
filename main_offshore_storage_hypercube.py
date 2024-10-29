@@ -14,10 +14,10 @@ from offshore_storage.utilities import (run_model_from_sample, sample)
 
 if __name__ == '__main__':
     # main parameters
-    n = 1000
-    test_periods = 0
+    n = 5
+    test_periods = 10
     result_path = Path(r"\\ad.geo.uu.nl\Users\StaffUsers\6574114\EhubResults"
-                       r"\StorageOffshore\Results_HighTRL")
+                       r"\StorageOffshore\Results_HighTRL_2009")
 
     # Sample
     time_stamp = str(datetime.datetime.fromtimestamp(time.time()).strftime(
@@ -34,6 +34,7 @@ if __name__ == '__main__':
 
     # Read samples
     sample = pd.read_csv(sample_data_path, header=[0,1])
+    sample.loc[("global","cy")] = 2009
 
     # File lock
     file_lock = multiprocessing.Manager().Lock()
