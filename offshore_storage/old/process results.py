@@ -13,8 +13,7 @@ root = Path("//ad.geo.uu.nl/Users/StaffUsers/6574114/EhubResults/StorageOffshore
 dir = root / "Summary.xlsx"
 dir_processed = root / "Summary_processed.xlsx"
 # dir_sample = Path("../data/DataSample.csv")
-dir_sample = Path(r"C:\Users\6574114\PycharmProjects\PyHubProductive\offshore_storage"
-                  r"\data\DataSample_2009.csv")
+dir_sample = Path(r"/offshore_storage/data/DataSample_2009.csv")
 def add_prefix_to_keys(dictionary, prefix):
     new_dict = {}
     for key, value in dictionary.items():
