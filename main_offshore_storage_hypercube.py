@@ -14,10 +14,10 @@ from offshore_storage.utilities import (run_model_from_sample, sample)
 
 if __name__ == '__main__':
     # main parameters
-    n = 5
-    test_periods = 1
+    n = 1000
+    test_periods = 0
     result_path = Path(r"\\ad.geo.uu.nl\Users\StaffUsers\6574114\EhubResults"
-                       r"\StorageOffshore\Results_HighTRL_2009")
+                       r"\StorageOffshore\Results_HighTRL_2009_corrected_em")
 
     # Sample
     time_stamp = str(datetime.datetime.fromtimestamp(time.time()).strftime(
@@ -57,10 +57,10 @@ if __name__ == '__main__':
     # Run model
     workers = os.cpu_count()
 
-    # with (concurrent.futures.ProcessPoolExecutor(max_workers=int(workers/2.6)) as
-    #       executor):
-    #     futures = [executor.submit(run_model_from_sample, input_data_path, f, test_periods, file_lock) for _, f in sample.iterrows()]
+    with (concurrent.futures.ProcessPoolExecutor(max_workers=int(workers/1.8)) as
+          executor):
+        futures = [executor.submit(run_model_from_sample, input_data_path, f, test_periods, file_lock) for _, f in sample.iterrows()]
 
-    for idx, f in sample.iterrows():
-        run_model_from_sample(input_data_path, f, test_periods, file_lock)
+    # for idx, f in sample.iterrows():
+    #     run_model_from_sample(input_data_path, f, test_periods, file_lock)
 
