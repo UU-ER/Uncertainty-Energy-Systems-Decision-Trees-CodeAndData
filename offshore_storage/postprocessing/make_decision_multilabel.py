@@ -142,8 +142,9 @@ data['Hydrogen transport'] = (data[['hydrogenOffshore_relevant']].
 
 
 # LEVEL 1.1: Technology relevance (no split on conv_cap)
-data_l1 = data[["run", "total_npv"] + independent_vars + dependent_vars_tecs]
 dir_l1 = results_dir / Path("1_pathway_selection")
+data.to_excel(dir_l1/ "Summary_recoded.xlsx")
+data_l1 = data[["run", "total_npv"] + independent_vars + dependent_vars_tecs]
 
 write_summary_stats(data_l1, dir_l1, dependent_vars_tecs)
 

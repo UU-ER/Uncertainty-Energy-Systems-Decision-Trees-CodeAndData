@@ -58,13 +58,13 @@ def optimize(data_path, f, p, f_lock):
     tecs_installed = get_technology_sizes(m, all_tecs)
 
     tec_idx = 1
-    for fix_tecs in tecs_installed:
-        for node in all_tecs.keys():
-            for tec in all_tecs[node].keys():
-                if (node, tec) in [fix_tecs]:
-                    all_tecs[node][tec] = True
-                else:
-                    all_tecs[node][tec] = False
+    for fix_tec in tecs_installed:
+        for tec in tecs_installed:
+            if tec in [fix_tec]:
+                all_tecs[tec[0]][tec[1]] = True
+            else:
+                all_tecs[tec[0]][tec[1]] = False
+        print(all_tecs)
 
         m = fix_technology_sizes_zero(m, all_tecs)
         if p:
@@ -75,26 +75,6 @@ def optimize(data_path, f, p, f_lock):
                 "value"] = "run_" + str(f.name) + "_prio2-" + str(tec_idx)
 
         tec_idx +=1
-
-        m.solve()
-        with f_lock:
-            m.write_results()
-
-    if len(tecs_installed) > 1:
-        for node in all_tecs.keys():
-            for tec in all_tecs[node].keys():
-                if (node, tec) in tecs_installed.keys():
-                    all_tecs[node][tec] = True
-                else:
-                    all_tecs[node][tec] = False
-
-        m = fix_technology_sizes_zero(m, all_tecs)
-        if p:
-            m.data.model_config["reporting"]["case_name"][
-                "value"] = "TEST " + "run_" + str(f.name) + "_prio2-all"
-        else:
-            m.data.model_config["reporting"]["case_name"][
-                "value"] = "run_" + str(f.name) + "_prio2-all"
 
         m.solve()
         with f_lock:

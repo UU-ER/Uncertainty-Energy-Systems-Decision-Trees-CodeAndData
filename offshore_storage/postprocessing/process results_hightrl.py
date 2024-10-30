@@ -7,7 +7,7 @@ import os
 
 # Path
 root = Path("//ad.geo.uu.nl/Users/StaffUsers/6574114/EhubResults/StorageOffshore"
-         "/Results_HighTRL_2009/")
+         "/Results_HighTRL_2009_corrected_em/")
 
 
 dir = root / "Summary.xlsx"
@@ -29,6 +29,7 @@ def process_case(case_path, row):
     print(case_path)
     # Initialize dictionaries for this case
     demand_dict = {}
+    export_dict = {}
     curtailment_dict_tot = {}
     curtailment_dict_frac = {}
     tec_output_el_dict = {}
@@ -46,6 +47,10 @@ def process_case(case_path, row):
     # Demand
     demand_df = df_case.loc[:, :, "electricity", "demand"]
     demand_dict[case_path] = {"demand": demand_df.sum()}
+
+    # Export
+    export_df = df_case.loc[:, :, "hydrogen", "export"]
+    export_dict[case_path] = {"h2_export": export_df.sum()}
 
     # Curtailment
     max_re = demand_df.sum() * row[("global", "ss")]
@@ -99,6 +104,7 @@ def process_case(case_path, row):
 
     return {
         "demand": demand_dict,
+        "h2_export": export_dict,
         "curtailment_total": curtailment_dict_tot,
         "curtailment_fraction": curtailment_dict_frac,
         "tec_output_el": tec_output_el_dict,
@@ -136,6 +142,7 @@ curtailment_dict_frac = {}
 tec_output_el_dict = {}
 tec_output_h2_dict = {}
 demand_dict = {}
+export_dict = {}
 netw_dict = {}
 tec_dict_e = {}
 tec_dict_c = {}
@@ -152,6 +159,7 @@ with ThreadPoolExecutor() as executor:
 
         # Update the main dictionaries
         demand_dict.update(result["demand"])
+        export_dict.update(result["h2_export"])
         curtailment_dict_tot.update(result["curtailment_total"])
         curtailment_dict_frac.update(result["curtailment_fraction"])
         tec_output_el_dict.update(result["tec_output_el"])
@@ -172,6 +180,7 @@ tec_e = pd.DataFrame.from_dict(tec_dict_e, orient="index")
 tec_c = pd.DataFrame.from_dict(tec_dict_c, orient="index")
 tec_d = pd.DataFrame.from_dict(tec_dict_d, orient="index")
 demand_all = pd.DataFrame.from_dict(demand_dict, orient="index")
+export_all = pd.DataFrame.from_dict(export_dict, orient="index")
 
 df = df.set_index("time_stamp")
 df_appended = pd.merge(df, curtailment_tot, right_index=True, left_index=True)
@@ -183,6 +192,7 @@ df_appended = pd.merge(df_appended, tec_e, right_index=True, left_index=True, ho
 df_appended = pd.merge(df_appended, tec_c, right_index=True, left_index=True, how="left")
 df_appended = pd.merge(df_appended, tec_d, right_index=True, left_index=True, how="left")
 df_appended = pd.merge(df_appended, demand_all, right_index=True, left_index=True, how="left")
+df_appended = pd.merge(df_appended, export_all, right_index=True, left_index=True, how="left")
 
 # Rename cols of features
 data = df_appended.drop(columns=[('index', ''), ('Var_type', 'Var'),])
