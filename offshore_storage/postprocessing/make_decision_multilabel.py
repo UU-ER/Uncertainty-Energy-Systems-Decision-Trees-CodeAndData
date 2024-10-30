@@ -10,16 +10,19 @@ from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import LabelEncoder
 import statsmodels.api as sm
 import seaborn as sns
+from sklearn.metrics import accuracy_score
 
 from offshore_storage.postprocessing.utilities import get_relevant_cases, \
     write_summary_stats, determine_feature_importances, rename_columns
 
 # SETTINGS
-threshold = 0.02
+threshold = 1.05
 
-dependent_vars = ["Offshore_storage", "Onshore_storage", "Hydrogen_storage",
-                  "Hydrogen_export", "Hydrogen_offshore"]
-
+dependent_vars_tecs = ["Battery_installed", "Electrolyzer_offshore_installed",
+       "Battery_offshore_installed", "H2_Cavern_installed",
+       "Electrolyzer_installed", "FuelCell_installed", "hydrogenOffshore_installed"]
+dependent_vars_pathways = ["Electricity storage", "Hydrogen production",
+       "Hydrogen storage", "Hydrogen transport"]
 independent_vars = ["ss", "os", "d", "conv_cost", "conv_cap", "value_h2", "h2_intake",
            "on_offshore_connection",
            "Storage_Battery-unit_capex", "Storage_Battery-capex_charging_power",
@@ -41,71 +44,151 @@ data = pd.read_excel(dir, index_col=0)
 
 # Filter data
 data = data[data["solver_status"]=="optimal"]
-data = data[["tecs installed", "run", "total_npv", "emissions_net"] +
-            independent_vars +
-            dependent_vars]
 
 # Rename
 data, independent_vars = rename_columns(data, independent_vars)
 
-# LEVEL 0: parameter relevance for emissions and costs
-data_used = get_relevant_cases(threshold, data)
+# Get relevant data
+data = get_relevant_cases(threshold, data, dependent_vars_tecs)
+dependent_vars_tecs = [i.replace("_installed", "_relevant") for i in dependent_vars_tecs]
+data['Electricity storage'] = (data[['Battery_relevant','Battery_offshore_relevant']].
+                           apply(lambda row: 1 if sum(row.values)>=1 else 0, axis=1))
+data['Hydrogen production'] = (data[['Electrolyzer_relevant','Electrolyzer_offshore_relevant']].
+                           apply(lambda row: 1 if sum(row.values)>=1 else 0, axis=1))
+data['Hydrogen storage'] = (data[['H2_Cavern_relevant']].
+                           apply(lambda row: 1 if sum(row.values)>=1 else 0, axis=1))
+data['Hydrogen transport'] = (data[['hydrogenOffshore_relevant']].
+                           apply(lambda row: 1 if sum(row.values)>=1 else 0, axis=1))
+#
+# # LEVEL 0: parameter relevance for emissions and costs
+# data_used = data_used[["total_npv", "emissions_net", "run"] + independent_vars]
+# dir_l0 = results_dir / Path("0_regression_analysis")
+#
+#
+# for var in ["total_npv", "emissions_net"]:
+#     plot_vars = ["conv_cap", "ss", "os", "conv_cost", "value_h2"]
+#     g = sns.PairGrid(data_used, x_vars=plot_vars, y_vars=var)
+#     g.map_diag(sns.histplot, color=".3")
+#     g.map_offdiag(sns.scatterplot)
+#     plt.savefig(dir_l0 / Path("Scatter" + var + ".png"), dpi=800,
+#                 bbox_inches='tight')
+#
+#     X_train = data_used[independent_vars]
+#     y_train = data_used[var]
+#     X_train = sm.add_constant(X_train)
+#     ols_results = sm.OLS(y_train, X_train).fit()
+#     summary_df = pd.DataFrame({
+#         "Coefficient": ols_results.params,
+#         "t-value": ols_results.tvalues,
+#         "P-value": ols_results.pvalues
+#     })
+#     summary_df["t-value"] = summary_df["t-value"].abs()
+#
+#     summary_df.sort_values(by="t-value", ascending=False).to_excel(dir_l0 / Path(
+#         "OLS_results_"+ var + ".xlsx"))
+#     summary_df.sort_values(by="t-value", ascending=False).round(4).to_latex(
+#         buf=dir_l0 / Path("OLS_results_"+ var + ".tex"),
+#         caption="Coefficients of a multivariate regression analysis for " +
+#                 var.replace("_"," ").lower())
+#
+# # LEVEL 1.0: Pathway relevance (no split on conv_cap)
+# data_l1 = data[["run", "total_npv"] + independent_vars + dependent_vars_pathways]
+# dir_l1 = results_dir / Path("1_pathway_selection")
+#
+# write_summary_stats(data_l1, dir_l1, dependent_vars_pathways)
+#
+# # Prepare data
+# x = data_l1[independent_vars]
+# y = data_l1[dependent_vars_pathways]
+# y = y.apply(
+#     lambda row: tuple(row.index[row >= 1]),
+#     axis=1
+# )
+# y = y.apply(lambda x: ', '.join(map(str, x)).replace("_relevant", ""))
+# label_encoder = LabelEncoder()
+# y = label_encoder.fit_transform(y)
+#
+#
+# X_train = x
+# y_train = y
+# # (X_train, X_test, y_train, y_test) = train_test_split(x,
+# #                                                y,
+# #                                                test_size=0.1,
+# #                                                random_state=42)
+#
+# rf_model = determine_feature_importances(X_train, y_train, dir_l1, "all_pathways")
+# # predictions = rf_model.predict(X_test)
+# # accuracy = accuracy_score(y_test, predictions)
+# # print(accuracy)
+#
+# # Decision Tree
+# max_nodes = range(2, 11, 1)
+# for max_node in max_nodes:
+#     clf = DecisionTreeClassifier(random_state=0, max_leaf_nodes=max_node)
+#     clf.fit(X_train, y_train)
+#
+#     viz_model = dtreeviz.model(clf, np.array(X_train), np.array(y_train),
+#                                target_name="target",
+#                                feature_names=list(X_train.columns),
+#                                class_names=label_encoder.classes_)
+#
+#     v = viz_model.view()
+#     v.save(str(dir_l1 / Path("Tree_all_pathways" + str(max_node) + ".svg")))
+#
+#     tree.plot_tree(clf, feature_names=X_train.columns, proportion=True,
+#                    class_names=label_encoder.classes_)
+#
+#     plt.savefig(dir_l1 / Path("Tree_pathways_simple.jpg"), dpi=400)
 
-data_used = data_used[["total_npv", "emissions_net", "run"] + independent_vars]
-dir_l0 = results_dir / Path("0_regression_analysis")
 
-
-for var in ["total_npv", "emissions_net"]:
-    plot_vars = ["conv_cap", "ss", "os", "conv_cost", "value_h2"]
-    g = sns.PairGrid(data_used, x_vars=plot_vars, y_vars=var)
-    g.map_diag(sns.histplot, color=".3")
-    g.map_offdiag(sns.scatterplot)
-    plt.savefig(dir_l0 / Path("Scatter" + var + ".png"), dpi=800,
-                bbox_inches='tight')
-
-    X_train = data_used[independent_vars]
-    y_train = data_used[var]
-    X_train = sm.add_constant(X_train)
-    ols_results = sm.OLS(y_train, X_train).fit()
-    summary_df = pd.DataFrame({
-        "Coefficient": ols_results.params,
-        "t-value": ols_results.tvalues,
-        "P-value": ols_results.pvalues
-    })
-    summary_df["t-value"] = summary_df["t-value"].abs()
-
-    summary_df.sort_values(by="t-value", ascending=False).to_excel(dir_l0 / Path(
-        "OLS_results_"+ var + ".xlsx"))
-    summary_df.sort_values(by="t-value", ascending=False).round(4).to_latex(
-        buf=dir_l0 / Path("OLS_results_"+ var + ".tex"),
-        caption="Coefficients of a multivariate regression analysis for " +
-                var.replace("_"," ").lower())
-
-
-
-# LEVEL 1: Pathways in near-optimal solution
-data_l1 = data[["run", "total_npv"] + independent_vars + dependent_vars]
+# LEVEL 1.1: Technology relevance (no split on conv_cap)
+data_l1 = data[["run", "total_npv"] + independent_vars + dependent_vars_tecs]
 dir_l1 = results_dir / Path("1_pathway_selection")
 
-write_summary_stats(data_l1, dir_l1, threshold, independent_vars, dependent_vars)
-data_l1 = data_l1.groupby("run").max().reset_index()
+write_summary_stats(data_l1, dir_l1, dependent_vars_tecs)
 
-data_used = get_relevant_cases(threshold, data_l1)
-
-# SPLIT CONV_CAP
-X_train = pd.DataFrame(data_used["conv_cap"])
-y_train = data_used[dependent_vars]
-
-y_train = y_train.apply(
+# Prepare data
+x = data_l1[independent_vars]
+y = data_l1[dependent_vars_tecs]
+y = y.apply(
     lambda row: tuple(row.index[row >= 1]),
     axis=1
 )
-y_train = y_train.apply(lambda x: ', '.join(map(str, x)))
-
+y = y.apply(lambda x: ', '.join(map(str, x)).replace("_relevant", ""))
 label_encoder = LabelEncoder()
-y_train = label_encoder.fit_transform(y_train)
-determine_feature_importances(X_train, y_train, dir_l1, "conv_cap")
-clf = DecisionTreeClassifier(random_state=0, max_leaf_nodes=3)
+y = label_encoder.fit_transform(y)
+
+
+# X_train = x
+# y_train = y
+(X_train, X_test, y_train, y_test) = train_test_split(x,
+                                               y,
+                                               test_size=0.1,
+                                               random_state=42)
+
+rf_model = determine_feature_importances(X_train, y_train, dir_l1, "all")
+predictions = rf_model.predict(X_test)
+accuracy = accuracy_score(y_test, predictions)
+print(accuracy)
+
+dtree = DecisionTreeClassifier()
+path = dtree.cost_complexity_pruning_path(X_train, y_train)
+ccp_alphas, impurities = path.ccp_alphas, path.impurities
+
+clfs = []
+for ccp_alpha in ccp_alphas:
+    clf = DecisionTreeClassifier(random_state=0, ccp_alpha=round(ccp_alpha,5))
+    clf.fit(X_train, y_train)
+    clfs.append(clf)
+train_scores = [clf.score(X_train, y_train) for clf in clfs]
+test_scores = [clf.score(X_test, y_test) for clf in clfs]
+
+max_score = max(test_scores)
+scores = pd.DataFrame([ccp_alphas, train_scores, test_scores]).T
+scores.columns = ["alpha", "train_scores", "test_scores"]
+max_alpha = max(scores[scores["test_scores"] == max_score]["alpha"])
+
+clf = DecisionTreeClassifier(random_state=0, ccp_alpha=max_alpha)
 clf.fit(X_train, y_train)
 
 viz_model = dtreeviz.model(clf, np.array(X_train), np.array(y_train),
@@ -114,60 +197,106 @@ viz_model = dtreeviz.model(clf, np.array(X_train), np.array(y_train),
                            class_names=label_encoder.classes_)
 
 v = viz_model.view()
-v.save(str(dir_l1 / Path("Tree_conv_cap_split.svg")))
+v.save(str(dir_l1 / Path("Tree_all_max_alpha.svg")))
 
-tree.plot_tree(clf, feature_names=X_train.columns, proportion=True,
-               class_names=label_encoder.classes_)
 
-plt.savefig(dir_l1 / Path("Tree_conv_cap_split.jpg"), dpi=400)
-split_values = clf.tree_.threshold[clf.tree_.children_left != clf.tree_.children_right]
-split_values.sort()
+# Decision Tree
+max_nodes = range(2, 11, 1)
+for max_node in max_nodes:
+    clf = DecisionTreeClassifier(random_state=0, max_leaf_nodes=max_node)
+    clf.fit(X_train, y_train)
 
-split_dict = {
-    "l": [0, split_values[0]],
-    "m": [split_values[0], split_values[1]],
-    "h": [split_values[1], 1],
-              }
+    viz_model = dtreeviz.model(clf, np.array(X_train), np.array(y_train),
+                               target_name="target",
+                               feature_names=list(X_train.columns),
+                               class_names=label_encoder.classes_)
 
-# Do decision tree for each technology path and conv_cap cluster
-for conv_cap_cluster in ["l", "m", "h"]:
-    data_cluster = data_used[
-        (data_used["conv_cap"] >= split_dict[conv_cap_cluster][0]) &
-        (data_used["conv_cap"] <= split_dict[conv_cap_cluster][1])
-    ]
+    v = viz_model.view()
+    v.save(str(dir_l1 / Path("Tree_all" + str(max_node) + ".svg")))
 
-    # SPLIT CONV_CAP
-    X_train = data_cluster[independent_vars]
-    y_train = data_cluster[dependent_vars]
+    tree.plot_tree(clf, feature_names=X_train.columns, proportion=True,
+                   class_names=label_encoder.classes_)
 
-    y_train = y_train.apply(
-        lambda row: tuple(row.index[row >= 1]),
-        axis=1
-    )
-    y_train = y_train.apply(lambda x: ', '.join(map(str, x)))
+    plt.savefig(dir_l1 / Path("Tree_simple" + str(max_node) + ".jpg"), dpi=400)
 
-    label_encoder = LabelEncoder()
-    y_train = label_encoder.fit_transform(y_train)
-    determine_feature_importances(X_train, y_train, dir_l1, conv_cap_cluster)
 
-    depths = range(1, 5, 1)
-    for depth in depths:
-        clf = DecisionTreeClassifier(random_state=0, max_depth=depth)
-        clf.fit(X_train, y_train)
-
-        viz_model = dtreeviz.model(clf, np.array(X_train), np.array(y_train),
-                                   target_name="target",
-                                   feature_names=list(X_train.columns),
-                                   class_names=label_encoder.classes_)
-
-        v = viz_model.view()
-        v.save(str(dir_l1 / Path("Tree_" + conv_cap_cluster + str(depth) + ".svg")))
-
-        tree.plot_tree(clf, feature_names=X_train.columns, proportion=True,
-                       class_names=label_encoder.classes_)
-
-        plt.savefig(dir_l1 / Path("Tree_simple_" + conv_cap_cluster
-                                  + ".jpg"), dpi=400)
+#
+# # Level 1.2: Technology relevance (split on conv_cap)
+# X_train = pd.DataFrame(data_l1["conv_cap"])
+# y_train = data_l1[dependent_vars_tecs]
+#
+# y_train = y_train.apply(
+#     lambda row: tuple(row.index[row >= 1]),
+#     axis=1
+# )
+# y_train = y_train.apply(lambda x: ', '.join(map(str, x)).replace("_relevant", ""))
+#
+# label_encoder = LabelEncoder()
+# y_train = label_encoder.fit_transform(y_train)
+# determine_feature_importances(X_train, y_train, dir_l1, "conv_cap")
+# clf = DecisionTreeClassifier(random_state=0, max_leaf_nodes=3)
+# clf.fit(X_train, y_train)
+#
+# viz_model = dtreeviz.model(clf, np.array(X_train), np.array(y_train),
+#                            target_name="target",
+#                            feature_names=list(X_train.columns),
+#                            class_names=label_encoder.classes_)
+#
+# v = viz_model.view()
+# v.save(str(dir_l1 / Path("Tree_conv_cap_split.svg")))
+#
+# tree.plot_tree(clf, feature_names=X_train.columns, proportion=True,
+#                class_names=label_encoder.classes_)
+#
+# plt.savefig(dir_l1 / Path("Tree_conv_cap_split.jpg"), dpi=400)
+# split_values = clf.tree_.threshold[clf.tree_.children_left != clf.tree_.children_right]
+# split_values.sort()
+#
+# split_dict = {
+#     "l": [0, split_values[0]],
+#     "m": [split_values[0], split_values[1]],
+#     "h": [split_values[1], 1],
+#               }
+#
+# # Do decision tree for each technology path and conv_cap cluster
+# for conv_cap_cluster in ["l", "m", "h"]:
+#     data_cluster = data_l1[
+#         (data_l1["conv_cap"] >= split_dict[conv_cap_cluster][0]) &
+#         (data_l1["conv_cap"] <= split_dict[conv_cap_cluster][1])
+#     ]
+#
+#     # SPLIT CONV_CAP
+#     X_train = data_cluster[independent_vars]
+#     y_train = data_cluster[dependent_vars_tecs]
+#
+#     y_train = y_train.apply(
+#         lambda row: tuple(row.index[row >= 1]),
+#         axis=1
+#     )
+#     y_train = y_train.apply(lambda x: ', '.join(map(str, x)).replace("_relevant", ""))
+#
+#     label_encoder = LabelEncoder()
+#     y_train = label_encoder.fit_transform(y_train)
+#     determine_feature_importances(X_train, y_train, dir_l1, conv_cap_cluster)
+#
+#     max_nodes = range(2, 11, 1)
+#     for max_node in max_nodes:
+#         clf = DecisionTreeClassifier(random_state=0, max_leaf_nodes=max_node)
+#         clf.fit(X_train, y_train)
+#
+#         viz_model = dtreeviz.model(clf, np.array(X_train), np.array(y_train),
+#                                    target_name="target",
+#                                    feature_names=list(X_train.columns),
+#                                    class_names=label_encoder.classes_)
+#
+#         v = viz_model.view()
+#         v.save(str(dir_l1 / Path("Tree_" + conv_cap_cluster + str(max_node) + ".svg")))
+#
+#         tree.plot_tree(clf, feature_names=X_train.columns, proportion=True,
+#                        class_names=label_encoder.classes_)
+#
+#         plt.savefig(dir_l1 / Path("Tree_simple_" + conv_cap_cluster
+#                                   + ".jpg"), dpi=400)
 
 
 
@@ -213,7 +342,7 @@ for conv_cap_cluster in ["l", "m", "h"]:
     #                                       + var)
     #
     #         # Decision trees
-    #         depths = range(1, 5, 1)
+    #         depths = range(2, 11, 1)
     #         for depth in depths:
     #             clf = DecisionTreeClassifier(random_state=0, max_depth=depth)
     #             clf.fit(X_train, y_train)
