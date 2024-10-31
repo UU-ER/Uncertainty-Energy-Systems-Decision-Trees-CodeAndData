@@ -14,8 +14,8 @@ from offshore_storage.utilities import (run_model_from_sample, sample)
 
 if __name__ == '__main__':
     # main parameters
-    n = 5
-    test_periods = 20
+    n = 200
+    test_periods = 0
     all_climate_years = 1
     result_path = Path(r"\\ad.geo.uu.nl\Users\StaffUsers\6574114\EhubResults"
                        r"\StorageOffshore\Results_HighTRL_cys_corrected_em")
