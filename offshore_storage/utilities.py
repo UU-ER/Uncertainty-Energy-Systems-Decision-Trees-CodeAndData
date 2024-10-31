@@ -534,8 +534,6 @@ def sample(n_samples, t):
     sample_scaled = pd.DataFrame(sample_scaled)
     sample_scaled.columns = var_names
 
-    sample_scaled[("global", "cy")] = 2009
-
     save_path = "./offshore_storage/data/DataSample" + t + ".csv"
 
     sample_scaled.to_csv(save_path)

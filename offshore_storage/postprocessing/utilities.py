@@ -9,29 +9,33 @@ def get_relevant_cases(t, d, tecs):
     for run in d["run"].unique():
         run_all = d[(d["run"] == run)]
         prio_1 = run_all[run_all["Priority"] == "1"]
-        cost_prio1 = (prio_1["total_npv"].iloc[0] +
-                      prio_1["demand"].iloc[0] * prio_1["value_h2"].iloc[0])
+        cost_prio1 = prio_1["total_npv"].iloc[0]
 
+
+        tecs_installed = prio_1["tecs installed"].iloc[0].replace("'","").strip("("")").split(", ")
         for tec in tecs:
-            if prio_1[tec].iloc[0] == 1:
+            print(tec)
+            prio_1[tec.replace("_installed", "_relevant")] = 0
 
-                # Get runs where technology is not installed
-                runs_tec_not_installed = run_all[run_all[tec] == 0]
-                runs_tec_not_installed["cost"] =  \
-                    (runs_tec_not_installed["total_npv"] +
-                      runs_tec_not_installed["demand"] * runs_tec_not_installed["value_h2"])
+        for tec in tecs_installed:
+            print(tec)
+            tec = tec.replace(",", "")
+
+            # Get runs where technology is not installed
+            prio2 = run_all[run_all["Priority"] != "1"]
+            runs_tec_not_installed = prio2[prio2[tec + "_installed"] == 0]
 
 
-                if len(runs_tec_not_installed["cost"])>0:
-                    if min(runs_tec_not_installed["cost"]) <= cost_prio1 * t:
-                        prio_1[tec.replace("_installed", "_relevant")] = 0
-                    else:
-                        prio_1[tec.replace("_installed", "_relevant")] = 1
+            if len(runs_tec_not_installed["total_npv"])>0:
+                if min(runs_tec_not_installed["total_npv"]) >= cost_prio1 + abs(
+                        cost_prio1)*t:
+                    prio_1[tec + "_relevant"] = 1
             else:
-                prio_1[tec.replace("_installed", "_relevant")] = 0
+                prio_1[tec + "_relevant"] = 1
 
         relevant_cases.append(prio_1)
     rel = pd.concat(relevant_cases)
+    rel["hydrogenOffshore_installed"]
     return rel
 
 

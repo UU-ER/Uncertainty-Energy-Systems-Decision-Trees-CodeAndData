@@ -16,11 +16,11 @@ from offshore_storage.postprocessing.utilities import get_relevant_cases, \
     write_summary_stats, determine_feature_importances, rename_columns
 
 # SETTINGS
-threshold = 1.05
+threshold = 0.02
 
 dependent_vars_tecs = ["Battery_installed", "Electrolyzer_offshore_installed",
        "Battery_offshore_installed", "H2_Cavern_installed",
-       "Electrolyzer_installed", "FuelCell_installed", "hydrogenOffshore_installed"]
+       "Electrolyzer_installed", "FuelCell_installed"]
 dependent_vars_pathways = ["Electricity storage", "Hydrogen production",
        "Hydrogen storage", "Hydrogen transport"]
 independent_vars = ["ss", "os", "d", "conv_cost", "conv_cap", "value_h2", "h2_intake",
@@ -36,7 +36,7 @@ independent_vars = ["ss", "os", "d", "conv_cost", "conv_cap", "value_h2", "h2_in
 
 # Path & Load data
 root = Path("//ad.geo.uu.nl/Users/StaffUsers/6574114/EhubResults/StorageOffshore"
-         "/Results_HighTRL_2009/")
+         "/Results_HighTRL_2009_corrected_em/")
 results_dir = Path("C:/Users/6574114/OneDrive - Universiteit Utrecht/Offshore "
                    "Storage_Full Paper/Results/one_cy/high_trl")
 dir = root / "Summary_processed.xlsx"
@@ -50,15 +50,15 @@ data, independent_vars = rename_columns(data, independent_vars)
 
 # Get relevant data
 data = get_relevant_cases(threshold, data, dependent_vars_tecs)
-dependent_vars_tecs = [i.replace("_installed", "_relevant") for i in dependent_vars_tecs]
-data['Electricity storage'] = (data[['Battery_relevant','Battery_offshore_relevant']].
-                           apply(lambda row: 1 if sum(row.values)>=1 else 0, axis=1))
-data['Hydrogen production'] = (data[['Electrolyzer_relevant','Electrolyzer_offshore_relevant']].
-                           apply(lambda row: 1 if sum(row.values)>=1 else 0, axis=1))
-data['Hydrogen storage'] = (data[['H2_Cavern_relevant']].
-                           apply(lambda row: 1 if sum(row.values)>=1 else 0, axis=1))
-data['Hydrogen transport'] = (data[['hydrogenOffshore_relevant']].
-                           apply(lambda row: 1 if sum(row.values)>=1 else 0, axis=1))
+# dependent_vars_tecs = [i.replace("_installed", "_relevant") for i in dependent_vars_tecs]
+# data['Electricity storage'] = (data[['Battery_relevant','Battery_offshore_relevant']].
+#                            apply(lambda row: 1 if sum(row.values)>=1 else 0, axis=1))
+# data['Hydrogen production'] = (data[['Electrolyzer_relevant','Electrolyzer_offshore_relevant']].
+#                            apply(lambda row: 1 if sum(row.values)>=1 else 0, axis=1))
+# data['Hydrogen storage'] = (data[['H2_Cavern_relevant']].
+#                            apply(lambda row: 1 if sum(row.values)>=1 else 0, axis=1))
+# data['Hydrogen transport'] = (data[['hydrogenOffshore_relevant']].
+#                            apply(lambda row: 1 if sum(row.values)>=1 else 0, axis=1))
 #
 # # LEVEL 0: parameter relevance for emissions and costs
 # data_used = data_used[["total_npv", "emissions_net", "run"] + independent_vars]
@@ -142,8 +142,10 @@ data['Hydrogen transport'] = (data[['hydrogenOffshore_relevant']].
 
 
 # LEVEL 1.1: Technology relevance (no split on conv_cap)
-dir_l1 = results_dir / Path("1_pathway_selection")
+dir_l1 = results_dir
 data.to_excel(dir_l1/ "Summary_recoded.xlsx")
+dependent_vars_tecs = [i.replace("_installed", "_relevant") for i in
+                      dependent_vars_tecs]
 data_l1 = data[["run", "total_npv"] + independent_vars + dependent_vars_tecs]
 
 write_summary_stats(data_l1, dir_l1, dependent_vars_tecs)
