@@ -10,21 +10,22 @@ import json
 import shutil
 
 import adopt_net0 as adopt
-from offshore_storage.utilities import (run_model_from_sample, sample)
+from offshore_storage.utilities import (run_model_from_sample_emission_reduction, sample)
 
 if __name__ == '__main__':
     # main parameters
-    n = 200
-    test_periods = 0
+    n = 1
+    test_periods = 100
     all_climate_years = 1
     result_path = Path(r"\\ad.geo.uu.nl\Users\StaffUsers\6574114\EhubResults"
-                       r"\StorageOffshore\Results_HighTRL_cys_corrected_em")
+                       r"\StorageOffshore\Results_HighTRL_cys_emission_reduction")
+    path_ranges = "./offshore_storage/data/DataRanges_Sampling_Emission_Reduction.xlsx"
 
     # Sample
     time_stamp = str(datetime.datetime.fromtimestamp(time.time()).strftime(
         "%Y%m%d%H%M%S"))
 
-    sample_data_path = sample(n, time_stamp)
+    sample_data_path = sample(n, time_stamp, "DataSample", path_ranges)
 
     # Paths
     input_data_path = Path("offshore_storage/model_input_high_trl")
@@ -37,6 +38,7 @@ if __name__ == '__main__':
     sample = pd.read_csv(sample_data_path, header=[0,1])
     if all_climate_years == 0:
         sample.loc[("global","cy")] = 2009
+    sample.loc[:, ("global","ss")] = 1
 
     # File lock
     file_lock = multiprocessing.Manager().Lock()
@@ -58,11 +60,11 @@ if __name__ == '__main__':
 
     # Run model
     workers = os.cpu_count()
-    #
+
     with (concurrent.futures.ProcessPoolExecutor(max_workers=int(workers/1.8)) as
           executor):
-        futures = [executor.submit(run_model_from_sample, input_data_path, f, test_periods, file_lock) for _, f in sample.iterrows()]
-
+        futures = [executor.submit(run_model_from_sample_emission_reduction, input_data_path, f, test_periods, file_lock) for _, f in sample.iterrows()]
+    #
     # for idx, f in sample.iterrows():
-    #     run_model_from_sample(input_data_path, f, test_periods, file_lock)
+    #     run_model_from_sample_emission_reduction(input_data_path, f, test_periods, file_lock)
 

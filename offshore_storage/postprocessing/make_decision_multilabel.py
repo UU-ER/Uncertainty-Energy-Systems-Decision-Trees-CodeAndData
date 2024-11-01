@@ -17,6 +17,7 @@ from offshore_storage.postprocessing.utilities import get_relevant_cases, \
 
 # SETTINGS
 threshold = 0.02
+split_2009_data = 0
 
 dependent_vars_tecs = ["Battery_installed", "Electrolyzer_offshore_installed",
        "Battery_offshore_installed", "H2_Cavern_installed",
@@ -37,137 +38,66 @@ independent_vars = ["ss", "os", "d", "conv_cost", "conv_cap", "value_h2", "h2_in
 # Path & Load data
 root = Path("//ad.geo.uu.nl/Users/StaffUsers/6574114/EhubResults/StorageOffshore"
          "/Results_HighTRL_2009_corrected_em/")
+root_test = Path("//ad.geo.uu.nl/Users/StaffUsers/6574114/EhubResults/StorageOffshore"
+         "/Results_HighTRL_cys_corrected_em/")
 results_dir = Path("C:/Users/6574114/OneDrive - Universiteit Utrecht/Offshore "
                    "Storage_Full Paper/Results/one_cy/high_trl")
 dir = root / "Summary_processed.xlsx"
+dir_test = root_test / "Summary_processed.xlsx"
 data = pd.read_excel(dir, index_col=0)
+data_test = pd.read_excel(dir_test, index_col=0)
 
 # Filter data
-data = data[data["solver_status"]=="optimal"]
+data = data[data["solver_status"] =="optimal"]
+data_test = data_test[data_test["solver_status"] =="optimal"]
 
 # Rename
 data, independent_vars = rename_columns(data, independent_vars)
+data_test, _ = rename_columns(data_test, independent_vars)
 
 # Get relevant data
 data = get_relevant_cases(threshold, data, dependent_vars_tecs)
-# dependent_vars_tecs = [i.replace("_installed", "_relevant") for i in dependent_vars_tecs]
-# data['Electricity storage'] = (data[['Battery_relevant','Battery_offshore_relevant']].
-#                            apply(lambda row: 1 if sum(row.values)>=1 else 0, axis=1))
-# data['Hydrogen production'] = (data[['Electrolyzer_relevant','Electrolyzer_offshore_relevant']].
-#                            apply(lambda row: 1 if sum(row.values)>=1 else 0, axis=1))
-# data['Hydrogen storage'] = (data[['H2_Cavern_relevant']].
-#                            apply(lambda row: 1 if sum(row.values)>=1 else 0, axis=1))
-# data['Hydrogen transport'] = (data[['hydrogenOffshore_relevant']].
-#                            apply(lambda row: 1 if sum(row.values)>=1 else 0, axis=1))
-#
-# # LEVEL 0: parameter relevance for emissions and costs
-# data_used = data_used[["total_npv", "emissions_net", "run"] + independent_vars]
-# dir_l0 = results_dir / Path("0_regression_analysis")
-#
-#
-# for var in ["total_npv", "emissions_net"]:
-#     plot_vars = ["conv_cap", "ss", "os", "conv_cost", "value_h2"]
-#     g = sns.PairGrid(data_used, x_vars=plot_vars, y_vars=var)
-#     g.map_diag(sns.histplot, color=".3")
-#     g.map_offdiag(sns.scatterplot)
-#     plt.savefig(dir_l0 / Path("Scatter" + var + ".png"), dpi=800,
-#                 bbox_inches='tight')
-#
-#     X_train = data_used[independent_vars]
-#     y_train = data_used[var]
-#     X_train = sm.add_constant(X_train)
-#     ols_results = sm.OLS(y_train, X_train).fit()
-#     summary_df = pd.DataFrame({
-#         "Coefficient": ols_results.params,
-#         "t-value": ols_results.tvalues,
-#         "P-value": ols_results.pvalues
-#     })
-#     summary_df["t-value"] = summary_df["t-value"].abs()
-#
-#     summary_df.sort_values(by="t-value", ascending=False).to_excel(dir_l0 / Path(
-#         "OLS_results_"+ var + ".xlsx"))
-#     summary_df.sort_values(by="t-value", ascending=False).round(4).to_latex(
-#         buf=dir_l0 / Path("OLS_results_"+ var + ".tex"),
-#         caption="Coefficients of a multivariate regression analysis for " +
-#                 var.replace("_"," ").lower())
-#
-# # LEVEL 1.0: Pathway relevance (no split on conv_cap)
-# data_l1 = data[["run", "total_npv"] + independent_vars + dependent_vars_pathways]
-# dir_l1 = results_dir / Path("1_pathway_selection")
-#
-# write_summary_stats(data_l1, dir_l1, dependent_vars_pathways)
-#
-# # Prepare data
-# x = data_l1[independent_vars]
-# y = data_l1[dependent_vars_pathways]
-# y = y.apply(
-#     lambda row: tuple(row.index[row >= 1]),
-#     axis=1
-# )
-# y = y.apply(lambda x: ', '.join(map(str, x)).replace("_relevant", ""))
-# label_encoder = LabelEncoder()
-# y = label_encoder.fit_transform(y)
-#
-#
-# X_train = x
-# y_train = y
-# # (X_train, X_test, y_train, y_test) = train_test_split(x,
-# #                                                y,
-# #                                                test_size=0.1,
-# #                                                random_state=42)
-#
-# rf_model = determine_feature_importances(X_train, y_train, dir_l1, "all_pathways")
-# # predictions = rf_model.predict(X_test)
-# # accuracy = accuracy_score(y_test, predictions)
-# # print(accuracy)
-#
-# # Decision Tree
-# max_nodes = range(2, 11, 1)
-# for max_node in max_nodes:
-#     clf = DecisionTreeClassifier(random_state=0, max_leaf_nodes=max_node)
-#     clf.fit(X_train, y_train)
-#
-#     viz_model = dtreeviz.model(clf, np.array(X_train), np.array(y_train),
-#                                target_name="target",
-#                                feature_names=list(X_train.columns),
-#                                class_names=label_encoder.classes_)
-#
-#     v = viz_model.view()
-#     v.save(str(dir_l1 / Path("Tree_all_pathways" + str(max_node) + ".svg")))
-#
-#     tree.plot_tree(clf, feature_names=X_train.columns, proportion=True,
-#                    class_names=label_encoder.classes_)
-#
-#     plt.savefig(dir_l1 / Path("Tree_pathways_simple.jpg"), dpi=400)
-
+data_test = get_relevant_cases(threshold, data_test, dependent_vars_tecs)
 
 # LEVEL 1.1: Technology relevance (no split on conv_cap)
 dir_l1 = results_dir
 data.to_excel(dir_l1/ "Summary_recoded.xlsx")
 dependent_vars_tecs = [i.replace("_installed", "_relevant") for i in
                       dependent_vars_tecs]
+
 data_l1 = data[["run", "total_npv"] + independent_vars + dependent_vars_tecs]
+data_l1_test = data_test[["run", "total_npv"] + independent_vars + dependent_vars_tecs]
 
 write_summary_stats(data_l1, dir_l1, dependent_vars_tecs)
 
 # Prepare data
-x = data_l1[independent_vars]
-y = data_l1[dependent_vars_tecs]
-y = y.apply(
-    lambda row: tuple(row.index[row >= 1]),
-    axis=1
-)
-y = y.apply(lambda x: ', '.join(map(str, x)).replace("_relevant", ""))
+def prepare_data(d):
+    x = d[independent_vars]
+    y = d[dependent_vars_tecs]
+    y = y.apply(
+        lambda row: tuple(row.index[row >= 1]),
+        axis=1
+    )
+    y = y.apply(lambda x: ', '.join(map(str, x)).replace("_relevant", ""))
+    return x, y
+
+
 label_encoder = LabelEncoder()
-y = label_encoder.fit_transform(y)
 
+if split_2009_data:
+    x, y = prepare_data(data_l1)
+    y = label_encoder.fit_transform(y)
 
-# X_train = x
-# y_train = y
-(X_train, X_test, y_train, y_test) = train_test_split(x,
-                                               y,
-                                               test_size=0.1,
-                                               random_state=42)
+    (X_train, X_test, y_train, y_test) = train_test_split(x,
+                                                          y,
+                                                          test_size=0.1,
+                                                          random_state=42)
+else:
+    X_train, y_train = prepare_data(data_l1)
+    y_train = label_encoder.fit_transform(y_train)
+
+    X_test, y_test = prepare_data(data_l1_test)
+    y_test = label_encoder.fit_transform(y_test)
 
 rf_model = determine_feature_importances(X_train, y_train, dir_l1, "all")
 predictions = rf_model.predict(X_test)
@@ -201,26 +131,26 @@ viz_model = dtreeviz.model(clf, np.array(X_train), np.array(y_train),
 
 v = viz_model.view()
 v.save(str(dir_l1 / Path("Tree_all_max_alpha.svg")))
-
-
-# Decision Tree
-max_nodes = range(2, 11, 1)
-for max_node in max_nodes:
-    clf = DecisionTreeClassifier(random_state=0, max_leaf_nodes=max_node)
-    clf.fit(X_train, y_train)
-
-    viz_model = dtreeviz.model(clf, np.array(X_train), np.array(y_train),
-                               target_name="target",
-                               feature_names=list(X_train.columns),
-                               class_names=label_encoder.classes_)
-
-    v = viz_model.view()
-    v.save(str(dir_l1 / Path("Tree_all" + str(max_node) + ".svg")))
-
-    tree.plot_tree(clf, feature_names=X_train.columns, proportion=True,
-                   class_names=label_encoder.classes_)
-
-    plt.savefig(dir_l1 / Path("Tree_simple" + str(max_node) + ".jpg"), dpi=400)
+#
+#
+# # Decision Tree
+# max_nodes = range(2, 11, 1)
+# for max_node in max_nodes:
+#     clf = DecisionTreeClassifier(random_state=0, max_leaf_nodes=max_node)
+#     clf.fit(X_train, y_train)
+#
+#     viz_model = dtreeviz.model(clf, np.array(X_train), np.array(y_train),
+#                                target_name="target",
+#                                feature_names=list(X_train.columns),
+#                                class_names=label_encoder.classes_)
+#
+#     v = viz_model.view()
+#     v.save(str(dir_l1 / Path("Tree_all" + str(max_node) + ".svg")))
+#
+#     tree.plot_tree(clf, feature_names=X_train.columns, proportion=True,
+#                    class_names=label_encoder.classes_)
+#
+#     plt.savefig(dir_l1 / Path("Tree_simple" + str(max_node) + ".jpg"), dpi=400)
 
 
 #
@@ -414,3 +344,93 @@ for max_node in max_nodes:
 #
 #             plt.savefig(dir_l2 / Path("Tree_simple" + var + str(
 #                 depth) + ".jpg"), dpi=400)
+# dependent_vars_tecs = [i.replace("_installed", "_relevant") for i in dependent_vars_tecs]
+# data['Electricity storage'] = (data[['Battery_relevant','Battery_offshore_relevant']].
+#                            apply(lambda row: 1 if sum(row.values)>=1 else 0, axis=1))
+# data['Hydrogen production'] = (data[['Electrolyzer_relevant','Electrolyzer_offshore_relevant']].
+#                            apply(lambda row: 1 if sum(row.values)>=1 else 0, axis=1))
+# data['Hydrogen storage'] = (data[['H2_Cavern_relevant']].
+#                            apply(lambda row: 1 if sum(row.values)>=1 else 0, axis=1))
+# data['Hydrogen transport'] = (data[['hydrogenOffshore_relevant']].
+#                            apply(lambda row: 1 if sum(row.values)>=1 else 0, axis=1))
+#
+# # LEVEL 0: parameter relevance for emissions and costs
+# data_used = data_used[["total_npv", "emissions_net", "run"] + independent_vars]
+# dir_l0 = results_dir / Path("0_regression_analysis")
+#
+#
+# for var in ["total_npv", "emissions_net"]:
+#     plot_vars = ["conv_cap", "ss", "os", "conv_cost", "value_h2"]
+#     g = sns.PairGrid(data_used, x_vars=plot_vars, y_vars=var)
+#     g.map_diag(sns.histplot, color=".3")
+#     g.map_offdiag(sns.scatterplot)
+#     plt.savefig(dir_l0 / Path("Scatter" + var + ".png"), dpi=800,
+#                 bbox_inches='tight')
+#
+#     X_train = data_used[independent_vars]
+#     y_train = data_used[var]
+#     X_train = sm.add_constant(X_train)
+#     ols_results = sm.OLS(y_train, X_train).fit()
+#     summary_df = pd.DataFrame({
+#         "Coefficient": ols_results.params,
+#         "t-value": ols_results.tvalues,
+#         "P-value": ols_results.pvalues
+#     })
+#     summary_df["t-value"] = summary_df["t-value"].abs()
+#
+#     summary_df.sort_values(by="t-value", ascending=False).to_excel(dir_l0 / Path(
+#         "OLS_results_"+ var + ".xlsx"))
+#     summary_df.sort_values(by="t-value", ascending=False).round(4).to_latex(
+#         buf=dir_l0 / Path("OLS_results_"+ var + ".tex"),
+#         caption="Coefficients of a multivariate regression analysis for " +
+#                 var.replace("_"," ").lower())
+#
+# # LEVEL 1.0: Pathway relevance (no split on conv_cap)
+# data_l1 = data[["run", "total_npv"] + independent_vars + dependent_vars_pathways]
+# dir_l1 = results_dir / Path("1_pathway_selection")
+#
+# write_summary_stats(data_l1, dir_l1, dependent_vars_pathways)
+#
+# # Prepare data
+# x = data_l1[independent_vars]
+# y = data_l1[dependent_vars_pathways]
+# y = y.apply(
+#     lambda row: tuple(row.index[row >= 1]),
+#     axis=1
+# )
+# y = y.apply(lambda x: ', '.join(map(str, x)).replace("_relevant", ""))
+# label_encoder = LabelEncoder()
+# y = label_encoder.fit_transform(y)
+#
+#
+# X_train = x
+# y_train = y
+# # (X_train, X_test, y_train, y_test) = train_test_split(x,
+# #                                                y,
+# #                                                test_size=0.1,
+# #                                                random_state=42)
+#
+# rf_model = determine_feature_importances(X_train, y_train, dir_l1, "all_pathways")
+# # predictions = rf_model.predict(X_test)
+# # accuracy = accuracy_score(y_test, predictions)
+# # print(accuracy)
+#
+# # Decision Tree
+# max_nodes = range(2, 11, 1)
+# for max_node in max_nodes:
+#     clf = DecisionTreeClassifier(random_state=0, max_leaf_nodes=max_node)
+#     clf.fit(X_train, y_train)
+#
+#     viz_model = dtreeviz.model(clf, np.array(X_train), np.array(y_train),
+#                                target_name="target",
+#                                feature_names=list(X_train.columns),
+#                                class_names=label_encoder.classes_)
+#
+#     v = viz_model.view()
+#     v.save(str(dir_l1 / Path("Tree_all_pathways" + str(max_node) + ".svg")))
+#
+#     tree.plot_tree(clf, feature_names=X_train.columns, proportion=True,
+#                    class_names=label_encoder.classes_)
+#
+#     plt.savefig(dir_l1 / Path("Tree_pathways_simple.jpg"), dpi=400)
+

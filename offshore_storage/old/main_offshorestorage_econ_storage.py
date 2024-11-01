@@ -2,28 +2,33 @@ import numpy as np
 import pandas as pd
 from pathlib import Path
 import pyomo.environ as pyo
+import concurrent.futures
+import multiprocessing
 
 import adopt_net0 as adopt
-from offshore_storage.utilities import set_data_baseline, adapt_model
+from offshore_storage.utilities import set_data_baseline, run_model_costs
 
 # General settings
 test_loop = 0
-input_data_path = Path("offshore_storage/model_input_econ_baseline")
+input_data_path = Path("../model_input_econ_storage")
 test_periods = 0
 # test_periods = 2
 demand_scaling = 0.2
 
+file_lock = multiprocessing.Lock()
+
+
 # Copy technology files
-adopt.copy_technology_data(input_data_path, "offshore_storage/data/technology_files")
+adopt.copy_technology_data(input_data_path, "../data/technology_files")
 
 # setup factors
-data_ranges = pd.read_csv("offshore_storage/data/DataRanges.csv", sep=";", index_col=0)
+data_ranges = pd.read_csv("../data/DataRanges.csv", sep=";", index_col=0)
 factors = {}
 for par in ["ss", "os", "d", "cy", "conv_cap", "conv_cost"]:
     if test_loop:
         factors[par] = [(data_ranges["min"][par] + data_ranges["max"][par])/2]
         factors["cy"] = [2000]
-        factors["ss"] = [1.2]
+        factors["ss"] = [1.2, 1.5]
         factors["conv_cost"] = [100]
         factors["conv_cap"] = [1, 0.8]
     else:
@@ -61,32 +66,16 @@ for cy in factors["cy"]:
         m.construct_balances()
 
         # loop for adaptation of model
+        # with concurrent.futures.ProcessPoolExecutor() as executor:
+        #     futures = []
         for ss in factors["ss"]:
             for os in factors["os"]:
                 for conv_cost in factors["conv_cost"]:
-                    case_name = ("bl_" +
-                                 "cy" + str(cy) +
-                                 "_d" + str(d) +
-                                 "_ss" + str(ss) +
-                                 "_os" + str(os) +
-                                 "_conv_cap" + str(1) +
-                                 "_conv_cost" + str(conv_cost)
-                                 )
-                    print(case_name)
-                    m = adapt_model(m, cy, demand_scaling,
-                                    ss,
-                                    os,
-                                    conv_cost,
-                                    1,
-                                    0
-                                    )
+                    run_model_costs(m, factors, cy, d, ss, os, conv_cost, demand_scaling, test_periods, test_loop, file_lock)
+                        # print(ss)
+                        # futures.append(executor.submit(run_model, m, factors, cy, d, ss, os, conv_cost, demand_scaling, test_periods, test_loop, file_lock))
+                        # print("submitted", ss)
 
-                    if test_periods or test_loop:
-                        m.data.model_config["reporting"]["case_name"][
-                            "value"] = "TEST " + case_name
-                    else:
-                        m.data.model_config["reporting"]["case_name"][
-                            "value"] = case_name
-
-                    m.solve()
-                    m.write_results()
+            # for future in concurrent.futures.as_completed(futures):
+            #     result = future.result()
+            # print(result)

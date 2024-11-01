@@ -10,17 +10,17 @@ from offshore_storage.utilities import set_data_baseline, run_model_emissions
 
 # General settings
 test_loop = 0
-input_data_path = Path("offshore_storage/model_input_emissions")
+input_data_path = Path("../model_input_emissions")
 test_periods = 0
 demand_scaling = 0.2
 
 file_lock = multiprocessing.Lock()
 
 # Copy technology files
-adopt.copy_technology_data(input_data_path, "offshore_storage/data/technology_files")
+adopt.copy_technology_data(input_data_path, "../data/technology_files")
 
 # setup factors
-data_ranges = pd.read_csv("offshore_storage/data/DataRanges.csv", sep=";", index_col=0)
+data_ranges = pd.read_csv("../data/DataRanges.csv", sep=";", index_col=0)
 factors = {}
 for par in ["ss", "os", "d", "cy", "conv_cap", "conv_cost", "emission_red"]:
     if test_loop:

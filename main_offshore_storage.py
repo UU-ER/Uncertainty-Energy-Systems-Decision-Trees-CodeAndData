@@ -4,66 +4,65 @@ import pandas as pd
 from pathlib import Path
 import concurrent.futures
 import multiprocessing
+import datetime
 import time
+import json
+import shutil
 
 import adopt_net0 as adopt
-from offshore_storage.utilities import (run_model)
+from offshore_storage.utilities import (run_model_from_sample, sample)
 
 if __name__ == '__main__':
-    start_time = time.time()
+    # main parameters
+    n = 200
+    test_periods = 0
+    all_climate_years = 1
+    result_path = Path(r"\\ad.geo.uu.nl\Users\StaffUsers\6574114\EhubResults"
+                       r"\StorageOffshore\Results_HighTRL_cys_corrected_em")
+    path_ranges = "./offshore_storage/data/DataRanges_Sampling.xlsx"
+    # Sample
+    time_stamp = str(datetime.datetime.fromtimestamp(time.time()).strftime(
+        "%Y%m%d%H%M%S"))
 
-    # General settings
-    test_loop = 1
-    input_data_path = Path("offshore_storage/model_input")
-    test_periods = 100
-    demand_scaling = 0.2
+    sample_data_path = sample(n, time_stamp, "DataSample", path_ranges)
 
-    file_lock = multiprocessing.Manager().Lock()
+    # Paths
+    input_data_path = Path("offshore_storage/model_input_high_trl")
 
-    # Copy technology files
+    # Copy technology data
     adopt.copy_technology_data(input_data_path,
                                "offshore_storage/data/technology_files")
 
-    # setup factors
-    data_ranges = pd.read_csv("offshore_storage/data/DataRanges.csv", sep=";",
-                              index_col=0)
-    factors = {}
-    for par in ["ss", "os", "d", "cy", "conv_cap", "conv_cost", "emission_red"]:
-        if test_loop:
-            factors[par] = [(data_ranges["min"][par] + data_ranges["max"][par]) / 2]
-            factors["cy"] = [2000]
-            factors["ss"] = [1, 2]
-            factors["conv_cost"] = [100]
-            factors["conv_cap"] = [0.6, 0.8]
-            factors["emission_red"] = [0.8, 1]
-        else:
-            factors[par] = np.arange(data_ranges["min"][par],
-                                     data_ranges["max"][par] + data_ranges["step"][par],
-                                     data_ranges["step"][par]).tolist()
-            factors["cy"] = [2000]
+    # Read samples
+    sample = pd.read_csv(sample_data_path, header=[0,1])
+    if all_climate_years == 0:
+        sample.loc[("global","cy")] = 2009
 
-    factors["conv_cap"].reverse()
-    factors["cy"] = [factors["cy"][0]]
-    factors["emission_red"].reverse()
+    # File lock
+    file_lock = multiprocessing.Manager().Lock()
 
-    with concurrent.futures.ProcessPoolExecutor() as executor:
-        futures = []
-        for cy in factors["cy"]:
-            for d in factors["d"]:
-                for ss in factors["ss"]:
-                    for ofs in factors["os"]:
-                        # run_model(cy, d, ss, ofs,
-                        #           demand_scaling,
-                        #           factors, input_data_path,
-                        #           test_periods, file_lock)
-                        print(
-                            f"Number of worker processes in the pool: {executor._max_workers}")
+    # Result path creation
+    os.makedirs(result_path, exist_ok=True)
 
-                        futures.append(executor.submit(run_model, cy, d, ss, ofs,
-                                                       demand_scaling,
-                                                       factors, input_data_path,
-                                                       test_periods, file_lock))
-                        print("Submitted", cy, d, ss, os)
+    # Save path to json
+    with open(input_data_path / "ConfigModel.json", "r") as json_file:
+        config = json.load(json_file)
+    config["reporting"]["save_summary_path"]["value"] = result_path.absolute().as_posix()
+    config["reporting"]["save_path"]["value"] = result_path.absolute().as_posix()
+    with open(input_data_path / "ConfigModel.json", "w") as json_file:
+        json.dump(config, json_file, indent=4)
 
-    end_time = time.time()
-    print(f"duration: {end_time - start_time} seconds")
+    # Copy sample
+    shutil.copyfile(sample_data_path, result_path / ("DataSample" + time_stamp +
+                                                     ".csv"))
+
+    # Run model
+    workers = os.cpu_count()
+    #
+    with (concurrent.futures.ProcessPoolExecutor(max_workers=int(workers/1.8)) as
+          executor):
+        futures = [executor.submit(run_model_from_sample, input_data_path, f, test_periods, file_lock) for _, f in sample.iterrows()]
+
+    # for idx, f in sample.iterrows():
+    #     run_model_from_sample(input_data_path, f, test_periods, file_lock)
+

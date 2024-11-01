@@ -8,16 +8,16 @@ from offshore_storage.utilities import determine_time_series, set_data_baseline,
 
 # General settings
 test_loop = 0
-input_data_path = Path("offshore_storage/model_input_econ_storage_nocaes")
+input_data_path = Path("../model_input_econ_storage")
 # test_periods = 24 * 10
 test_periods = 0
 demand_scaling = 0.2
 
 # Copy technology files
-adopt.copy_technology_data(input_data_path, "offshore_storage/data/technology_files")
+adopt.copy_technology_data(input_data_path, "../data/technology_files")
 
 # setup factors
-data_ranges = pd.read_csv("offshore_storage/data/DataRanges.csv", sep=";", index_col=0)
+data_ranges = pd.read_csv("../data/DataRanges.csv", sep=";", index_col=0)
 factors = {}
 for par in ["ss", "os", "d", "cy", "conv_cap", "conv_cost"]:
     if test_loop:
