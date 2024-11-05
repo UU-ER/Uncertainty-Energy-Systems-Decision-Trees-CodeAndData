@@ -17,14 +17,14 @@ from offshore_storage.postprocessing.utilities import get_relevant_cases, \
 
 # SETTINGS
 threshold = 0.02
-split_2009_data = 0
 
 dependent_vars_tecs = ["Battery_installed", "Electrolyzer_offshore_installed",
        "Battery_offshore_installed", "H2_Cavern_installed",
        "Electrolyzer_installed", "FuelCell_installed"]
 dependent_vars_pathways = ["Electricity storage", "Hydrogen production",
        "Hydrogen storage", "Hydrogen transport"]
-independent_vars = ["ss", "os", "d", "conv_cost", "conv_cap", "value_h2", "h2_intake",
+independent_vars = ["ss", "os", "d", "conv_cost", "conv_cap", "value_h2",
+                    "h2_intake", "cy",
            "on_offshore_connection",
            "Storage_Battery-unit_capex", "Storage_Battery-capex_charging_power",
            "Electrolyzer_offshore-unit_capex",
@@ -37,11 +37,11 @@ independent_vars = ["ss", "os", "d", "conv_cost", "conv_cap", "value_h2", "h2_in
 
 # Path & Load data
 root = Path("//ad.geo.uu.nl/Users/StaffUsers/6574114/EhubResults/StorageOffshore"
-         "/Results_HighTRL_2009_corrected_em/")
+         "/Results_HighTRL_cys_corrected_em_full_sample/")
 root_test = Path("//ad.geo.uu.nl/Users/StaffUsers/6574114/EhubResults/StorageOffshore"
-         "/Results_HighTRL_cys_corrected_em/")
+         "/Results_HighTRL_cys_corrected_em_full_sample/")
 results_dir = Path("C:/Users/6574114/OneDrive - Universiteit Utrecht/Offshore "
-                   "Storage_Full Paper/Results/one_cy/high_trl")
+                   "Storage_Full Paper/Results/all_cys/high_trl")
 dir = root / "Summary_processed.xlsx"
 dir_test = root_test / "Summary_processed.xlsx"
 data = pd.read_excel(dir, index_col=0)
@@ -66,7 +66,6 @@ dependent_vars_tecs = [i.replace("_installed", "_relevant") for i in
                       dependent_vars_tecs]
 
 data_l1 = data[["run", "total_npv"] + independent_vars + dependent_vars_tecs]
-data_l1_test = data_test[["run", "total_npv"] + independent_vars + dependent_vars_tecs]
 
 write_summary_stats(data_l1, dir_l1, dependent_vars_tecs)
 
@@ -84,20 +83,13 @@ def prepare_data(d):
 
 label_encoder = LabelEncoder()
 
-if split_2009_data:
-    x, y = prepare_data(data_l1)
-    y = label_encoder.fit_transform(y)
+x, y = prepare_data(data_l1)
+y = label_encoder.fit_transform(y)
 
-    (X_train, X_test, y_train, y_test) = train_test_split(x,
-                                                          y,
-                                                          test_size=0.1,
-                                                          random_state=42)
-else:
-    X_train, y_train = prepare_data(data_l1)
-    y_train = label_encoder.fit_transform(y_train)
-
-    X_test, y_test = prepare_data(data_l1_test)
-    y_test = label_encoder.fit_transform(y_test)
+(X_train, X_test, y_train, y_test) = train_test_split(x,
+                                                      y,
+                                                      test_size=0.1,
+                                                      random_state=42)
 
 rf_model = determine_feature_importances(X_train, y_train, dir_l1, "all")
 predictions = rf_model.predict(X_test)
@@ -120,6 +112,17 @@ max_score = max(test_scores)
 scores = pd.DataFrame([ccp_alphas, train_scores, test_scores]).T
 scores.columns = ["alpha", "train_scores", "test_scores"]
 max_alpha = max(scores[scores["test_scores"] == max_score]["alpha"])
+
+
+fig, ax = plt.subplots()
+ax.set_xlabel("alpha")
+ax.set_ylabel("accuracy")
+ax.set_title("Accuracy vs alpha for training and testing sets")
+ax.plot(ccp_alphas, train_scores, marker="o", label="train", drawstyle="steps-post")
+ax.plot(ccp_alphas, test_scores, marker="o", label="test", drawstyle="steps-post")
+ax.legend()
+plt.savefig(dir_l1 / Path("Accuracy_DT_all_pathway_combinations.jpg"), dpi=400)
+
 
 clf = DecisionTreeClassifier(random_state=0, ccp_alpha=max_alpha)
 clf.fit(X_train, y_train)

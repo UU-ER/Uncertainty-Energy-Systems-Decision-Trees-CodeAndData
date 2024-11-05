@@ -80,7 +80,6 @@ def optimize_emission_reduction(data_path, f, p, f_lock):
     for em_red in [0, 0.5, 1]:
         for conv_cap in [0, 0.5, 1]:
             if (em_red != 1) | (conv_cap!=1):
-                print(em_red, conv_cap)
                 model = m.model[m.info_solving_algorithms["aggregation_model"]].periods[
                     "period1"]
                 set_t_full = model.set_t_full
@@ -200,7 +199,7 @@ def adapt_data_emission_reduction(data_path, f):
                           f.loc[("global","d")])
 
     set_conv_capacity(data_path,
-                    f.loc[("global","conv_cap")],
+                    1,
                       f.loc[("global", "cy")],
                       f.loc[("global", "os")],
                       f.loc[("global", "ss")]

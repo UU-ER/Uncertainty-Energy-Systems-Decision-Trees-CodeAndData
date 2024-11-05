@@ -7,7 +7,7 @@ import os
 
 # Path
 root = Path("//ad.geo.uu.nl/Users/StaffUsers/6574114/EhubResults/StorageOffshore"
-         "/Results_HighTRL_2009_corrected_em/")
+         "/Results_HighTRL_cys_emission_reduction/")
 
 
 dir = root / "Summary.xlsx"
@@ -119,6 +119,10 @@ def process_case(case_path, row):
 # Main processing
 df = pd.read_excel(dir)
 df["run"] = df["case"].str.extract(r"run_(\d+)").astype(int)
+if "ConvCap" in df["case"].to_string():
+    df["ConvCap"] = df["case"].str.extract(r"ConvCap(\d+(?:\.\d+)?)").fillna(1)
+    df["EmissionTarget"] = df["case"].str.extract(r"EmRed(\d+(?:\.\d+)?)").fillna(1)
+
 
 # remove what has been processed already
 if os.path.isfile(dir_processed):
