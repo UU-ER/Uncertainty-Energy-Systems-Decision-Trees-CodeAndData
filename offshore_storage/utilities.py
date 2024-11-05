@@ -112,7 +112,7 @@ def optimize_emission_reduction(data_path, f, p, f_lock):
                 if model.find_component("const_emission_limit"):
                     model.del_component(model.const_emission_limit)
                 model.const_emission_limit = pyo.Constraint(
-                    expr=model.var_emissions_net <= em_red * em_red
+                    expr=model.var_emissions_net <= em_red * baseline_emissions
                 )
 
                 if p:
