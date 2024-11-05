@@ -25,7 +25,7 @@ def run_model_from_sample_emission_reduction(input_data_path, features, periods,
 
         features.loc[("global", "conv_cap")] = 1
 
-        adapt_data_emission_reduction(new_data_path, features)
+        adapt_data(new_data_path, features)
 
         optimize_emission_reduction(new_data_path, features, periods, f_lock)
 
@@ -66,69 +66,29 @@ def optimize_emission_reduction(data_path, f, p, f_lock):
         m.data.model_config["reporting"]["case_name"][
             "value"] = "run_" + str(f.name) + "BL"
 
-    m.solve()
-    with f_lock:
-        m.write_results()
+    for em_red in [0, 0.25, 0.5, 0.75, 1]:
+        model = m.model[m.info_solving_algorithms["aggregation_model"]].periods[
+            "period1"]
 
-    baseline_size_pp = b_tec = m.model[m.info_solving_algorithms[
-                "aggregation_model"]].periods["period1"].node_blocks[
-                "onshore"].tech_blocks_active[
-                "GasTurbine_simple_existing"].var_size.value
-    baseline_emissions = m.model[m.info_solving_algorithms[
-        "aggregation_model"]].var_emissions_net.value
+        # Set emission limit
+        if model.find_component("const_emission_limit"):
+            model.del_component(model.const_emission_limit)
+        model.const_emission_limit = pyo.Constraint(
+            expr=model.var_emissions_net <= em_red * f.loc[("global","emissions_net")]
+        )
 
-    for em_red in [0, 0.5, 1]:
-        for conv_cap in [0, 0.5, 1]:
-            if (em_red != 1) | (conv_cap!=1):
-                model = m.model[m.info_solving_algorithms["aggregation_model"]].periods[
-                    "period1"]
-                set_t_full = model.set_t_full
+        if p:
+            m.data.model_config["reporting"]["case_name"][
+                "value"] = ("TEST " + "run_" + str(f.name)
+                            + "_EmRed" + str(em_red))
+        else:
+            m.data.model_config["reporting"]["case_name"][
+                "value"] = ("run_" + str(f.name)
+                            + "EmRed" + str(em_red))
 
-                # Adapt power plant size
-                pp_size = baseline_size_pp * conv_cap
-                b_tec = model.node_blocks[
-                    "onshore"].tech_blocks_active[
-                    "GasTurbine_simple_existing"]
-                b_tec.var_output.setub(
-                    pp_size)
-                b_tec.var_input.setub(
-                    pp_size / 0.58)
-
-                def init_size_constraint(const, t):
-                    return (
-                            sum(
-                                b_tec.var_output[t, car_output]
-                                for car_output in b_tec.set_output_carriers
-                            )
-                            <= pp_size
-                    )
-
-                b_tec.del_component("const_size")
-                b_tec.const_size = pyo.Constraint(
-                    set_t_full, rule=init_size_constraint
-                )
-
-                # Set emission limit
-                if model.find_component("const_emission_limit"):
-                    model.del_component(model.const_emission_limit)
-                model.const_emission_limit = pyo.Constraint(
-                    expr=model.var_emissions_net <= em_red * baseline_emissions
-                )
-
-                if p:
-                    m.data.model_config["reporting"]["case_name"][
-                        "value"] = ("TEST " + "run_" + str(f.name)
-                                    + "_ConvCap" + str(conv_cap)
-                                    + "_EmRed" + str(em_red))
-                else:
-                    m.data.model_config["reporting"]["case_name"][
-                        "value"] = ("run_" + str(f.name)
-                                    + "ConvCap" + str(conv_cap)
-                                    + "EmRed" + str(em_red))
-
-                m.solve()
-                with f_lock:
-                    m.write_results()
+        m.solve()
+        with f_lock:
+            m.write_results()
 
 
 def optimize(data_path, f, p, f_lock):
@@ -185,30 +145,6 @@ def optimize(data_path, f, p, f_lock):
         m.solve()
         with f_lock:
             m.write_results()
-
-def adapt_data_emission_reduction(data_path, f):
-    set_time_series(data_path,
-                    round(f.loc[("global","cy")],0),
-                    f.loc[("global","os")],
-                    f.loc[("global","ss")],
-                    f.loc[("global","conv_cost")],
-                    f.loc[("global","value_h2")],
-                    )
-
-    set_distance_to_shore(data_path,
-                          f.loc[("global","d")])
-
-    set_conv_capacity(data_path,
-                    1,
-                      f.loc[("global", "cy")],
-                      f.loc[("global", "os")],
-                      f.loc[("global", "ss")]
-                      )
-
-    set_tec_costs(data_path, f)
-    set_h2_intake(data_path, f)
-
-    set_netw_costs(data_path, f)
 
 def adapt_data(data_path, f):
 

@@ -91,10 +91,30 @@ y = label_encoder.fit_transform(y)
                                                       test_size=0.1,
                                                       random_state=42)
 
+# RF with climate year
 rf_model = determine_feature_importances(X_train, y_train, dir_l1, "all")
 predictions = rf_model.predict(X_test)
 accuracy = accuracy_score(y_test, predictions)
+
+predictions_actual = pd.DataFrame([label_encoder.inverse_transform(y_test),
+              label_encoder.inverse_transform(predictions)]).T
+predictions_actual.columns = ["Actual", "Prediction"]
+predictions_actual.to_excel(dir_l1/ "RF_Predictions_vs_Actual.xlsx")
+
 print(accuracy)
+
+# RF without climate year
+rf_model = determine_feature_importances(X_train.drop(columns=["cy"]), y_train, dir_l1,
+    "all_nocy")
+predictions = rf_model.predict(X_test.drop(columns=["cy"]))
+accuracy = accuracy_score(y_test, predictions)
+
+predictions_actual = pd.DataFrame([label_encoder.inverse_transform(y_test),
+              label_encoder.inverse_transform(predictions)]).T
+predictions_actual.columns = ["Actual", "Prediction"]
+predictions_actual.to_excel(dir_l1/ "RF_Predictions_vs_Actual_no_cy.xlsx")
+print(accuracy)
+
 
 dtree = DecisionTreeClassifier()
 path = dtree.cost_complexity_pruning_path(X_train, y_train)
@@ -111,7 +131,7 @@ test_scores = [clf.score(X_test, y_test) for clf in clfs]
 max_score = max(test_scores)
 scores = pd.DataFrame([ccp_alphas, train_scores, test_scores]).T
 scores.columns = ["alpha", "train_scores", "test_scores"]
-max_alpha = max(scores[scores["test_scores"] == max_score]["alpha"])
+max_alpha = scores[scores["test_scores"] == max_score]["alpha"]
 
 
 fig, ax = plt.subplots()
@@ -124,16 +144,75 @@ ax.legend()
 plt.savefig(dir_l1 / Path("Accuracy_DT_all_pathway_combinations.jpg"), dpi=400)
 
 
-clf = DecisionTreeClassifier(random_state=0, ccp_alpha=max_alpha)
-clf.fit(X_train, y_train)
+for alpha in max_alpha:
+    clf = DecisionTreeClassifier(random_state=0, ccp_alpha=alpha)
+    clf.fit(X_train, y_train)
 
-viz_model = dtreeviz.model(clf, np.array(X_train), np.array(y_train),
-                           target_name="target",
-                           feature_names=list(X_train.columns),
-                           class_names=label_encoder.classes_)
+    viz_model = dtreeviz.model(clf, np.array(X_train), np.array(y_train),
+                               target_name="target",
+                               feature_names=list(X_train.columns),
+                               class_names=label_encoder.classes_)
 
-v = viz_model.view()
-v.save(str(dir_l1 / Path("Tree_all_max_alpha.svg")))
+    v = viz_model.view()
+    v.save(str(dir_l1 / Path("Tree_all_max_alpha" + str(alpha)+ ".svg")))
+
+
+# Study if tec is relevant
+for tec in dependent_vars_tecs:
+    x = data_l1[independent_vars]
+    y = data_l1[tec]
+
+    (X_train, X_test, y_train, y_test) = train_test_split(x,
+                                                          y,
+                                                          test_size=0.01,
+                                                          random_state=42)
+
+    rf_model = determine_feature_importances(X_train.drop(columns=["cy"]), y_train,
+                                             dir_l1,
+                                             tec + "_nocy")
+    predictions = rf_model.predict(X_test.drop(columns=["cy"]))
+    accuracy = accuracy_score(y_test, predictions)
+
+    predictions_actual = pd.DataFrame([label_encoder.inverse_transform(y_test),
+                                       label_encoder.inverse_transform(predictions)]).T
+    predictions_actual.columns = ["Actual", "Prediction"]
+    predictions_actual.to_excel(dir_l1 / ("RF_"+ tec+
+                                "_Predictions_vs_Actual_no_cy.xlsx"))
+    print(tec)
+    print(accuracy)
+
+    # dtree = DecisionTreeClassifier()
+    # path = dtree.cost_complexity_pruning_path(X_train, y_train)
+    # ccp_alphas, impurities = path.ccp_alphas, path.impurities
+    #
+    # clfs = []
+    # for ccp_alpha in ccp_alphas:
+    #     clf = DecisionTreeClassifier(random_state=0, ccp_alpha=round(ccp_alpha, 5))
+    #     clf.fit(X_train, y_train)
+    #     clfs.append(clf)
+    # train_scores = [clf.score(X_train, y_train) for clf in clfs]
+    # test_scores = [clf.score(X_test, y_test) for clf in clfs]
+    #
+    # max_score = max(test_scores)
+    # scores = pd.DataFrame([ccp_alphas, train_scores, test_scores]).T
+    # scores.columns = ["alpha", "train_scores", "test_scores"]
+    # max_alpha = max(scores[scores["test_scores"] == max_score]["alpha"])
+
+    clf = DecisionTreeClassifier(random_state=0, max_leaf_nodes=5)
+    clf.fit(X_train.drop(columns=["cy"]), y_train)
+
+    viz_model = dtreeviz.model(clf, np.array(X_train.drop(columns=["cy"])), np.array(y_train),
+                               target_name="target",
+                               feature_names=list(X_train.drop(columns=["cy"]).columns),
+                               class_names=["No", "Yes"])
+
+    v = viz_model.view()
+    v.save(str(dir_l1 / Path("Tree_" + tec + ".svg")))
+
+
+
+
+
 #
 #
 # # Decision Tree

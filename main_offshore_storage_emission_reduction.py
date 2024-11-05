@@ -14,17 +14,17 @@ from offshore_storage.utilities import (run_model_from_sample_emission_reduction
 
 if __name__ == '__main__':
     # main parameters
-    n = 100
     test_periods = 0
     result_path = Path(r"\\ad.geo.uu.nl\Users\StaffUsers\6574114\EhubResults"
                        r"\StorageOffshore\Results_HighTRL_cys_emission_reduction")
     path_ranges = "./offshore_storage/data/DataRanges_Sampling_Emission_Reduction.xlsx"
 
-    # Sample
-    time_stamp = str(datetime.datetime.fromtimestamp(time.time()).strftime(
-        "%Y%m%d%H%M%S"))
 
-    sample_data_path = sample(n, time_stamp, "DataSample", path_ranges)
+    sample_data_path = (r"\\ad.geo.uu.nl\Users\StaffUsers\6574114\EhubResults"
+                        r"\StorageOffshore\Results_HighTRL_cys_corrected_em_full_sample\DataSample20241101142237.csv")
+    emission_results_path = (r"\\ad.geo.uu.nl\Users\StaffUsers\6574114\EhubResults"
+                        r"\StorageOffshore\Results_HighTRL_cys_corrected_em_full_sample\Summary_processed.xlsx")
+
 
     # Paths
     input_data_path = Path("offshore_storage/model_input_high_trl")
@@ -35,7 +35,13 @@ if __name__ == '__main__':
 
     # Read samples
     sample = pd.read_csv(sample_data_path, header=[0,1])
+    emission_results = pd.read_excel(emission_results_path, header=[0])
+    emission_results = emission_results[emission_results["Priority"] == "1"]
+    emission_results = pd.DataFrame(emission_results.set_index(["run"])[
+                                        "emissions_net"])
+    emission_results.columns = pd.MultiIndex.from_tuples([("global", "emissions_net")])
 
+    sample = pd.merge(emission_results, sample, left_index=True, right_index=True)
     # File lock
     file_lock = multiprocessing.Manager().Lock()
 
@@ -49,10 +55,6 @@ if __name__ == '__main__':
     config["reporting"]["save_path"]["value"] = result_path.absolute().as_posix()
     with open(input_data_path / "ConfigModel.json", "w") as json_file:
         json.dump(config, json_file, indent=4)
-
-    # Copy sample
-    shutil.copyfile(sample_data_path, result_path / ("DataSample" + time_stamp +
-                                                     ".csv"))
 
     # Run model
     workers = os.cpu_count()
