@@ -14,11 +14,11 @@ from offshore_storage.utilities import (run_model_from_sample, sample)
 
 if __name__ == '__main__':
     # main parameters
-    n = 200
+    n = 1000
     test_periods = 0
-    all_climate_years = 1
+
     result_path = Path(r"\\ad.geo.uu.nl\Users\StaffUsers\6574114\EhubResults"
-                       r"\StorageOffshore\Results_HighTRL_cys_corrected_em")
+                       r"\StorageOffshore\20241107_Results_HighTRL_SameCapex")
     path_ranges = "./offshore_storage/data/DataRanges_Sampling.xlsx"
     # Sample
     time_stamp = str(datetime.datetime.fromtimestamp(time.time()).strftime(
@@ -35,8 +35,6 @@ if __name__ == '__main__':
 
     # Read samples
     sample = pd.read_csv(sample_data_path, header=[0,1])
-    if all_climate_years == 0:
-        sample.loc[("global","cy")] = 2009
 
     # File lock
     file_lock = multiprocessing.Manager().Lock()
@@ -58,11 +56,11 @@ if __name__ == '__main__':
 
     # Run model
     workers = os.cpu_count()
-    #
+
     with (concurrent.futures.ProcessPoolExecutor(max_workers=int(workers/1.8)) as
           executor):
         futures = [executor.submit(run_model_from_sample, input_data_path, f, test_periods, file_lock) for _, f in sample.iterrows()]
-
+    #
     # for idx, f in sample.iterrows():
     #     run_model_from_sample(input_data_path, f, test_periods, file_lock)
 

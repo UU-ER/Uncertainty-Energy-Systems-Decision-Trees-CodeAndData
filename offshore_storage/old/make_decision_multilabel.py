@@ -3,6 +3,7 @@ import pandas as pd
 from pathlib import  Path
 from sklearn import tree
 from sklearn.tree import DecisionTreeClassifier
+from sklearn.ensemble import RandomForestRegressor, RandomForestClassifier
 from sklearn.linear_model import LinearRegression
 import matplotlib.pyplot as plt
 import numpy as np
@@ -43,21 +44,16 @@ root_test = Path("//ad.geo.uu.nl/Users/StaffUsers/6574114/EhubResults/StorageOff
 results_dir = Path("C:/Users/6574114/OneDrive - Universiteit Utrecht/Offshore "
                    "Storage_Full Paper/Results/all_cys/high_trl")
 dir = root / "Summary_processed.xlsx"
-dir_test = root_test / "Summary_processed.xlsx"
 data = pd.read_excel(dir, index_col=0)
-data_test = pd.read_excel(dir_test, index_col=0)
 
 # Filter data
 data = data[data["solver_status"] =="optimal"]
-data_test = data_test[data_test["solver_status"] =="optimal"]
 
 # Rename
 data, independent_vars = rename_columns(data, independent_vars)
-data_test, _ = rename_columns(data_test, independent_vars)
 
 # Get relevant data
 data = get_relevant_cases(threshold, data, dependent_vars_tecs)
-data_test = get_relevant_cases(threshold, data_test, dependent_vars_tecs)
 
 # LEVEL 1.1: Technology relevance (no split on conv_cap)
 dir_l1 = results_dir
@@ -104,9 +100,10 @@ predictions_actual.to_excel(dir_l1/ "RF_Predictions_vs_Actual.xlsx")
 print(accuracy)
 
 # RF without climate year
-rf_model = determine_feature_importances(X_train.drop(columns=["cy"]), y_train, dir_l1,
+rf_model_nocy = determine_feature_importances(X_train.drop(columns=["cy"]), y_train,
+                                           dir_l1,
     "all_nocy")
-predictions = rf_model.predict(X_test.drop(columns=["cy"]))
+predictions = rf_model_nocy.predict(X_test.drop(columns=["cy"]))
 accuracy = accuracy_score(y_test, predictions)
 
 predictions_actual = pd.DataFrame([label_encoder.inverse_transform(y_test),
@@ -157,57 +154,96 @@ for alpha in max_alpha:
     v.save(str(dir_l1 / Path("Tree_all_max_alpha" + str(alpha)+ ".svg")))
 
 
-# Study if tec is relevant
+# tec size
+ols_model = {}
 for tec in dependent_vars_tecs:
-    x = data_l1[independent_vars]
-    y = data_l1[tec]
+    y_train = data_l1.loc[X_train.index, tec]
 
-    (X_train, X_test, y_train, y_test) = train_test_split(x,
-                                                          y,
-                                                          test_size=0.01,
-                                                          random_state=42)
+    # Fit regression model
+    X_train_reg = X_train[y_train==1].drop(columns=["cy"])
+    y_train_idx = y_train[y_train==1].index
+    print(len(X_train_reg))
+    if len(X_train_reg) >= 100:
+        y_train_reg = data.loc[y_train_idx,:][tec.replace("_relevant", "_size")]
 
-    rf_model = determine_feature_importances(X_train.drop(columns=["cy"]), y_train,
-                                             dir_l1,
-                                             tec + "_nocy")
-    predictions = rf_model.predict(X_test.drop(columns=["cy"]))
-    accuracy = accuracy_score(y_test, predictions)
+        rf = RandomForestRegressor(n_estimators=100, random_state=42)
+        rf.fit(X_train_reg, y_train_reg)
+        importances = rf.feature_importances_
+        forest_importances = pd.Series(importances, index=X_train.drop(columns=[
+            "cy"]).columns).sort_values(ascending=False).cumsum()
 
-    predictions_actual = pd.DataFrame([label_encoder.inverse_transform(y_test),
-                                       label_encoder.inverse_transform(predictions)]).T
-    predictions_actual.columns = ["Actual", "Prediction"]
-    predictions_actual.to_excel(dir_l1 / ("RF_"+ tec+
-                                "_Predictions_vs_Actual_no_cy.xlsx"))
-    print(tec)
-    print(accuracy)
+        independent_vars_reg = list(forest_importances[forest_importances<=0.9].index)
+        print(forest_importances)
 
-    # dtree = DecisionTreeClassifier()
-    # path = dtree.cost_complexity_pruning_path(X_train, y_train)
-    # ccp_alphas, impurities = path.ccp_alphas, path.impurities
-    #
-    # clfs = []
-    # for ccp_alpha in ccp_alphas:
-    #     clf = DecisionTreeClassifier(random_state=0, ccp_alpha=round(ccp_alpha, 5))
-    #     clf.fit(X_train, y_train)
-    #     clfs.append(clf)
-    # train_scores = [clf.score(X_train, y_train) for clf in clfs]
-    # test_scores = [clf.score(X_test, y_test) for clf in clfs]
-    #
-    # max_score = max(test_scores)
-    # scores = pd.DataFrame([ccp_alphas, train_scores, test_scores]).T
-    # scores.columns = ["alpha", "train_scores", "test_scores"]
-    # max_alpha = max(scores[scores["test_scores"] == max_score]["alpha"])
+        X_train_reg = sm.add_constant(X_train_reg[independent_vars_reg])
+        ols_model[tec] = sm.OLS(y_train_reg, X_train_reg).fit()
+        summary_df = pd.DataFrame({
+            "Coefficient": ols_model[tec].params,
+            "t-value": ols_model[tec].tvalues,
+            "P-value": ols_model[tec].pvalues
+        })
+        print(summary_df)
 
-    clf = DecisionTreeClassifier(random_state=0, max_leaf_nodes=5)
-    clf.fit(X_train.drop(columns=["cy"]), y_train)
+# Predict technology sizes
+y_test_reg = data.loc[X_test.index, :]
 
-    viz_model = dtreeviz.model(clf, np.array(X_train.drop(columns=["cy"])), np.array(y_train),
-                               target_name="target",
-                               feature_names=list(X_train.drop(columns=["cy"]).columns),
-                               class_names=["No", "Yes"])
+predictions = rf_model_nocy.predict(X_test.drop(columns=["cy"]))
+predictions = pd.DataFrame([label_encoder.inverse_transform(predictions)]).T
+predictions.columns = ["Technology selection (predicted)"]
+predictions["Technology selection (actual)"] = label_encoder.inverse_transform(y_test)
 
-    v = viz_model.view()
-    v.save(str(dir_l1 / Path("Tree_" + tec + ".svg")))
+for tec in dependent_vars_tecs:
+    tec_name = tec.replace("_relevant", "")
+    predictions[tec.replace("_relevant", " size (actual)")] = y_test_reg[tec.replace(
+        "_relevant", "_size")].to_list()
+
+    if tec in ols_model:
+        size_prediction = ols_model[tec].predict(X_test.drop(columns=["cy"]))
+    else:
+        size_prediction = 0
+
+
+
+
+
+# summary_df["t-value"] = summary_df["t-value"].abs()
+#
+# summary_df.sort_values(by="t-value", ascending=False).to_excel(dir_l0 / Path(
+#     "OLS_results_"+ var + ".xlsx"))
+# summary_df.sort_values(by="t-value", ascending=False).round(4).to_latex(
+#     buf=dir_l0 / Path("OLS_results_"+ var + ".tex"),
+#     caption="Coefficients of a multivariate regression analysis for " +
+#             var.replace("_"," ").lower())
+
+
+
+# dtree = DecisionTreeClassifier()
+# path = dtree.cost_complexity_pruning_path(X_train, y_train)
+# ccp_alphas, impurities = path.ccp_alphas, path.impurities
+#
+# clfs = []
+# for ccp_alpha in ccp_alphas:
+#     clf = DecisionTreeClassifier(random_state=0, ccp_alpha=round(ccp_alpha, 5))
+#     clf.fit(X_train, y_train)
+#     clfs.append(clf)
+# train_scores = [clf.score(X_train, y_train) for clf in clfs]
+# test_scores = [clf.score(X_test, y_test) for clf in clfs]
+#
+# max_score = max(test_scores)
+# scores = pd.DataFrame([ccp_alphas, train_scores, test_scores]).T
+# scores.columns = ["alpha", "train_scores", "test_scores"]
+# max_alpha = max(scores[scores["test_scores"] == max_score]["alpha"])
+
+clf = DecisionTreeClassifier(random_state=0, max_leaf_nodes=5)
+clf.fit(X_train.drop(columns=["cy"]), y_train)
+
+viz_model = dtreeviz.model(clf, np.array(X_train.drop(columns=["cy"])), np.array(y_train),
+                           target_name="target",
+                           feature_names=list(X_train.drop(columns=["cy"]).columns),
+                           class_names=["No", "Yes"])
+
+v = viz_model.view()
+v.save(str(dir_l1 / Path("Tree_" + tec + ".svg")))
 
 
 

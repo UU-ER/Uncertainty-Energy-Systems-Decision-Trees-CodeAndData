@@ -1,7 +1,12 @@
 from pathlib import Path
 
+import dtreeviz
+import numpy as np
+
 import pandas as pd
+from matplotlib import pyplot as plt
 from sklearn.ensemble import RandomForestClassifier
+from sklearn.tree import DecisionTreeClassifier
 
 
 def get_relevant_cases(t, d, tecs):
@@ -35,24 +40,22 @@ def get_relevant_cases(t, d, tecs):
 
         relevant_cases.append(prio_1)
     rel = pd.concat(relevant_cases)
-    rel["hydrogenOffshore_installed"]
     return rel
 
 
-def write_summary_stats(d, dir, dependent_vars):
+def write_summary_stats(d, dir):
     # SUMMARY STATS
     summary_stats_all = d.describe()
 
     summary_stats_all.columns = summary_stats_all.columns.str.replace("_", " ")
-    dependent_vars = list(pd.Index(dependent_vars).str.replace("_", " "))
 
     summary_stats_all.to_excel(dir / Path("SummaryStats.xlsx"))
 
-    summary_stats_all.loc[["mean", "std"], dependent_vars].T.sort_values(
+    summary_stats_all.loc[["mean"], :].T.sort_values(
         by="mean").round(
         4).to_latex(
         buf=dir / Path("SummaryStats_relevant.tex"),
-        caption="Mean and standard deviation of technologies chosen")
+        caption="Mean of technologies chosen")
 
 def determine_feature_importances(X_train, y_train, dir, file_extention):
     rf = RandomForestClassifier(n_estimators=1000, random_state=42)
@@ -71,21 +74,67 @@ def determine_feature_importances(X_train, y_train, dir, file_extention):
 
     return rf
 
+def replace_strings(s):
+    s = s.str.replace('Storage_', '')
+    s = s.str.replace('-capex_charging_power', '-cp')
+    s = s.str.replace('-unit_capex', '-c')
+    s = s.str.replace('-gamma', '-c')
+    return s
 
-def rename_columns(data, independent_vars):
+def rename_columns(data):
     data["tecs installed"] = data["tecs installed"].str.replace('_size', '')
     data["tecs installed"] = data["tecs installed"].str.replace('Storage_', '')
 
-    def replace_strings(s):
-        s = s.str.replace('Storage_', '')
-        s = s.str.replace('-capex_charging_power', '-cp')
-        s = s.str.replace('-unit_capex', '-c')
-        s = s.str.replace('-gamma', '-c')
-        s = s.str.replace('hydrogenOffshore', 'hydrogenOffshore_installed')
-        return s
-
     cols = data.columns
     cols = replace_strings(cols)
-    independent_vars = list(replace_strings(pd.Index(independent_vars)))
     data.columns = cols
-    return data, independent_vars
+    return data
+
+def rename_vars(vars):
+    vars = list(replace_strings(pd.Index(vars)))
+    return vars
+
+
+def fit_cost_pruning_tree(x_train, y_train, x_test, y_test, dir, file_extention,
+                          class_names):
+
+    dtree = DecisionTreeClassifier()
+    path = dtree.cost_complexity_pruning_path(x_train, y_train)
+    ccp_alphas, impurities = path.ccp_alphas, path.impurities
+
+    clfs = []
+    for ccp_alpha in ccp_alphas:
+        clf = DecisionTreeClassifier(random_state=0, ccp_alpha=round(ccp_alpha,5))
+        clf.fit(x_train, y_train)
+        clfs.append(clf)
+    train_scores = [clf.score(x_train, y_train) for clf in clfs]
+    test_scores = [clf.score(x_test, y_test) for clf in clfs]
+
+    max_score = max(test_scores)
+    scores = pd.DataFrame([ccp_alphas, train_scores, test_scores]).T
+    scores.columns = ["alpha", "train_scores", "test_scores"]
+    max_alpha = max(scores[scores["test_scores"] == max_score]["alpha"])
+
+
+    fig, ax = plt.subplots()
+    ax.set_xlabel("alpha")
+    ax.set_ylabel("accuracy")
+    ax.set_title("Accuracy vs alpha for training and testing sets")
+    ax.plot(ccp_alphas, train_scores, marker="o", label="train", drawstyle="steps-post")
+    ax.plot(ccp_alphas, test_scores, marker="o", label="test", drawstyle="steps-post")
+    ax.legend()
+    plt.savefig(dir / Path("DT_Accuracy" + file_extention + ".jpg"), dpi=400)
+
+
+    clf = DecisionTreeClassifier(random_state=0, ccp_alpha=max_alpha)
+    clf.fit(x_train, y_train)
+
+    viz_model = dtreeviz.model(clf, np.array(x_train), np.array(y_train),
+                               target_name="target",
+                               feature_names=list(x_train.columns),
+                               class_names=class_names)
+
+    v = viz_model.view()
+    v.save(str(dir / Path("DT_" + file_extention + ".svg")))
+
+    return clf

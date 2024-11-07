@@ -7,13 +7,13 @@
   "Economics": {
     "comment": "CAPEX in EUR/MWh or as a piecewise function, OPEX_variable in EUR/MWh total output, OPEX_fixed in % of CAPEX_annual",
     "CAPEX_model": 1,
-    "unit_CAPEX": 192000,
+    "unit_CAPEX": 160000,
     "fix_CAPEX": 0,
     "piecewise_CAPEX": {
       "bp_x": "not defined",
       "bp_y": "not defined"
     },
-    "OPEX_variable": 2.16,
+    "OPEX_variable": 1.8,
     "OPEX_fixed": 0,
     "discount_rate": 0.1,
     "lifetime": 10,
@@ -44,7 +44,7 @@
     "charge_rate": 1,
     "discharge_rate": 1,
     "charging_discharging_linked": 1,
-    "capex_charging_power":  6412695,
+    "capex_charging_power":  5343913,
     "capex_discharging_power": 0
   },
   "Units": {
