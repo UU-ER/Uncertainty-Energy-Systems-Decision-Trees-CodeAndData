@@ -66,7 +66,7 @@ def optimize_emission_reduction(data_path, f, p, f_lock):
         m.data.model_config["reporting"]["case_name"][
             "value"] = "run_" + str(f.name) + "BL"
 
-    for em_red in [0, 0.25, 0.5, 0.75, 1]:
+    for em_red in [1]:
         model = m.model[m.info_solving_algorithms["aggregation_model"]].periods[
             "period1"]
 
