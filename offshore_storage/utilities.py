@@ -66,25 +66,51 @@ def optimize_emission_reduction(data_path, f, p, f_lock):
         m.data.model_config["reporting"]["case_name"][
             "value"] = "run_" + str(f.name) + "BL"
 
-    for em_red in [1]:
-        model = m.model[m.info_solving_algorithms["aggregation_model"]].periods[
-            "period1"]
+    model = m.model[m.info_solving_algorithms["aggregation_model"]].periods[
+        "period1"]
 
-        # Set emission limit
-        if model.find_component("const_emission_limit"):
-            model.del_component(model.const_emission_limit)
-        model.const_emission_limit = pyo.Constraint(
-            expr=model.var_emissions_net <= em_red * f.loc[("global","emissions_net")]
-        )
+    # Set emission limit
+    if model.find_component("const_emission_limit"):
+        model.del_component(model.const_emission_limit)
+    model.const_emission_limit = pyo.Constraint(
+        expr=model.var_emissions_net <= f.loc[("global","emissions_net")]
+    )
 
+    if p:
+        m.data.model_config["reporting"]["case_name"][
+            "value"] = ("TEST " + "run_" + str(f.name)
+                        + "_EmRed")
+    else:
+        m.data.model_config["reporting"]["case_name"][
+            "value"] = ("run_" + str(f.name)
+                        + "_EmRed")
+
+    m.solve()
+    with f_lock:
+        m.write_results()
+
+    all_tecs = get_all_tecs(m)
+
+    tecs_installed = get_technology_sizes(m, all_tecs)
+
+    tec_idx = 1
+    for fix_tec in tecs_installed:
+        for tec in tecs_installed:
+            if tec in [fix_tec]:
+                all_tecs[tec[0]][tec[1]] = True
+            else:
+                all_tecs[tec[0]][tec[1]] = False
+        print(all_tecs)
+
+        m = fix_technology_sizes_zero(m, all_tecs)
         if p:
             m.data.model_config["reporting"]["case_name"][
-                "value"] = ("TEST " + "run_" + str(f.name)
-                            + "_EmRed" + str(em_red))
+                "value"] = "TEST " + "run_" + str(f.name) + "_EmRed_prio2-" + str(tec_idx)
         else:
             m.data.model_config["reporting"]["case_name"][
-                "value"] = ("run_" + str(f.name)
-                            + "EmRed" + str(em_red))
+                "value"] = "run_" + str(f.name) + "_EmRed_prio2-" + str(tec_idx)
+
+        tec_idx +=1
 
         m.solve()
         with f_lock:

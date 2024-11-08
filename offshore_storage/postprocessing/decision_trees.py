@@ -46,11 +46,9 @@ independent_vars = ["ss", "os", "d", "conv_cost", "conv_cap", "value_h2",
 
 # Path & Load data
 root = Path("//ad.geo.uu.nl/Users/StaffUsers/6574114/EhubResults/StorageOffshore"
-         "/Results_HighTRL_cys_corrected_em_full_sample/")
-root_test = Path("//ad.geo.uu.nl/Users/StaffUsers/6574114/EhubResults/StorageOffshore"
-         "/Results_HighTRL_cys_corrected_em_full_sample/")
+         "/20241107_Results_HighTRL_SameCapex/")
 results_dir = Path("C:/Users/6574114/OneDrive - Universiteit Utrecht/Offshore "
-                   "Storage_Full Paper/Results/all_cys/high_trl")
+                   "Storage_Full Paper/Results/all_cys/20241107")
 dir = root / "Summary_processed.xlsx"
 data = pd.read_excel(dir, index_col=0)
 

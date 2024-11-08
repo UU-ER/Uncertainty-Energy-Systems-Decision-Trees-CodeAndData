@@ -10,7 +10,7 @@
     "CAPEX_model": 1,
     "unit_CAPEX": 18000,
     "OPEX_variable": 0.1,
-    "OPEX_fixed": 0.09,
+    "OPEX_fixed": 0,
     "discount_rate": 0.1,
     "lifetime": 15,
     "decommission_cost": 0
