@@ -127,7 +127,7 @@ rf_model_combinations = determine_feature_importances(x_train,
 dt_model_combinations = fit_cost_pruning_tree(x_train, y_train, x_test, y_test,
                                               results_dir,
                                               "tec_combinations",
-                                              label_encoder.classes_)
+                                              label_encoder.classes_, 1)
 
 
 # 2 PREDICT INDIVIDUAL TECHNOLOGY SELECTION

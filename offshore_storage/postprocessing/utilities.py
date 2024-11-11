@@ -96,7 +96,7 @@ def rename_vars(vars):
 
 
 def fit_cost_pruning_tree(x_train, y_train, x_test, y_test, dir, file_extention,
-                          class_names):
+                          class_names, do_max_nodes = 0):
 
     dtree = DecisionTreeClassifier()
     path = dtree.cost_complexity_pruning_path(x_train, y_train)
@@ -136,5 +136,21 @@ def fit_cost_pruning_tree(x_train, y_train, x_test, y_test, dir, file_extention,
 
     v = viz_model.view()
     v.save(str(dir / Path("DT_" + file_extention + ".svg")))
+
+    if do_max_nodes:
+        for max_nodes in [3,4,5,6,7,8,9,10]:
+            clf = DecisionTreeClassifier(random_state=0, max_leaf_nodes=max_nodes)
+            clf.fit(x_train, y_train)
+
+            tree.plot_tree(clf, proportion=True)
+            plt.show()
+
+            viz_model = dtreeviz.model(clf, np.array(x_train), np.array(y_train),
+                                       target_name="target",
+                                       feature_names=list(x_train.columns),
+                                       class_names=class_names)
+
+            v = viz_model.view()
+            v.save(str(dir / Path("DT_max_nodes" + str(max_nodes) + file_extention + ".svg")))
 
     return clf
