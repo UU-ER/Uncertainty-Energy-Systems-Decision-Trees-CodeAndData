@@ -7,7 +7,7 @@ import os
 
 # Path
 root = Path("//ad.geo.uu.nl/Users/StaffUsers/6574114/EhubResults/StorageOffshore"
-         "/Results_HighTRL_cys_emission_reduction/")
+         "/20241112_Results_h2_market/")
 
 
 dir = root / "Summary.xlsx"
@@ -208,6 +208,7 @@ cols_renamed = {
 ("global", "conv_cap"): "conv_cap",
 ("global", "cy"): "cy",
 ("global", "value_h2"): "value_h2",
+("global", "size_h2_market"): "size_h2_market",
 ("global", "on_offshore_connection"): "on_offshore_connection",
 ("global", "h2_intake"): "h2_intake",
 ("Storage_Battery", "unit_capex"): "Storage_Battery-unit_capex",

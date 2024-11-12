@@ -180,6 +180,7 @@ def adapt_data(data_path, f):
                     f.loc[("global","ss")],
                     f.loc[("global","conv_cost")],
                     f.loc[("global","value_h2")],
+                    f.loc[("global","size_h2_market")],
                     )
 
     set_distance_to_shore(data_path,
@@ -306,7 +307,7 @@ def set_distance_to_shore(input_data_path, d):
             sep=";")
 
 def set_time_series(input_data_path, cy, f_offshore, f_self_sufficiency,
-                    f_conv_cost, f_value_h2, f_demand=0.2):
+                    f_conv_cost, f_value_h2, f_size_h2_market, f_demand=0.2):
     """
     Set the following value in the input data:
 
@@ -353,7 +354,7 @@ def set_time_series(input_data_path, cy, f_offshore, f_self_sufficiency,
                             ["gas"], ["onshore"], ["period1"])
 
     # Hydrogen Export
-    hydrogen_export_limit = max(demand) * 2
+    hydrogen_export_limit = sum(demand)/len(demand) * f_size_h2_market
     adopt.fill_carrier_data(input_data_path, hydrogen_export_limit, ["Export limit"],
                             ["hydrogen"], ["onshore"], ["period1"])
     adopt.fill_carrier_data(input_data_path, h2_price, ["Export price"],

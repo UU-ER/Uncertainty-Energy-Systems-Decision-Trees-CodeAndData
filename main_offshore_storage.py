@@ -14,11 +14,11 @@ from offshore_storage.utilities import (run_model_from_sample, sample)
 
 if __name__ == '__main__':
     # main parameters
-    n = 1000
+    n = 2000
     test_periods = 0
 
     result_path = Path(r"\\ad.geo.uu.nl\Users\StaffUsers\6574114\EhubResults"
-                       r"\StorageOffshore\20241107_Results_HighTRL_SameCapex")
+                       r"\StorageOffshore\20241112_Results_h2_market")
     path_ranges = "./offshore_storage/data/DataRanges_Sampling.xlsx"
     # Sample
     time_stamp = str(datetime.datetime.fromtimestamp(time.time()).strftime(
@@ -60,7 +60,7 @@ if __name__ == '__main__':
     with (concurrent.futures.ProcessPoolExecutor(max_workers=int(workers/1.8)) as
           executor):
         futures = [executor.submit(run_model_from_sample, input_data_path, f, test_periods, file_lock) for _, f in sample.iterrows()]
-    #
+
     # for idx, f in sample.iterrows():
     #     run_model_from_sample(input_data_path, f, test_periods, file_lock)
 

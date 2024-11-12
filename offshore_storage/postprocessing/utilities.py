@@ -141,9 +141,9 @@ def fit_cost_pruning_tree(x_train, y_train, x_test, y_test, dir, file_extention,
         for max_nodes in [3,4,5,6,7,8,9,10]:
             clf = DecisionTreeClassifier(random_state=0, max_leaf_nodes=max_nodes)
             clf.fit(x_train, y_train)
-
-            tree.plot_tree(clf, proportion=True)
-            plt.show()
+            #
+            # tree.plot_tree(clf, proportion=True)
+            # plt.show()
 
             viz_model = dtreeviz.model(clf, np.array(x_train), np.array(y_train),
                                        target_name="target",

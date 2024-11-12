@@ -16,14 +16,14 @@ if __name__ == '__main__':
     # main parameters
     test_periods = 1
     result_path = Path(r"\\ad.geo.uu.nl\Users\StaffUsers\6574114\EhubResults"
-                       r"\StorageOffshore\20241107_Results_HighTRL_SameCapex_EmRed")
+                       r"\StorageOffshore\20241112_Results_h2_market_EmRed")
     path_ranges = "./offshore_storage/data/DataRanges_Sampling_Emission_Reduction.xlsx"
 
 
-    sample_data_path = (r"\\ad.geo.uu.nl\Users\StaffUsers\6574114\EhubResults"
-                        r"\StorageOffshore\20241107_Results_HighTRL_SameCapex\DataSample20241107105328.csv")
-    emission_results_path = (r"\\ad.geo.uu.nl\Users\StaffUsers\6574114\EhubResults"
-                        r"\StorageOffshore\20241107_Results_HighTRL_SameCapex\Summary_processed.xlsx")
+    # sample_data_path = (r"\\ad.geo.uu.nl\Users\StaffUsers\6574114\EhubResults"
+    #                     r"\StorageOffshore\20241107_Results_HighTRL_SameCapex\DataSample20241107105328.csv")
+    # emission_results_path = (r"\\ad.geo.uu.nl\Users\StaffUsers\6574114\EhubResults"
+    #                     r"\StorageOffshore\20241107_Results_HighTRL_SameCapex\Summary_processed.xlsx")
 
 
     # Paths
