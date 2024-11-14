@@ -14,16 +14,16 @@ from offshore_storage.utilities import (run_model_from_sample_emission_reduction
 
 if __name__ == '__main__':
     # main parameters
-    test_periods = 1
+    test_periods = 0
     result_path = Path(r"\\ad.geo.uu.nl\Users\StaffUsers\6574114\EhubResults"
                        r"\StorageOffshore\20241112_Results_h2_market_EmRed")
     path_ranges = "./offshore_storage/data/DataRanges_Sampling_Emission_Reduction.xlsx"
 
 
-    # sample_data_path = (r"\\ad.geo.uu.nl\Users\StaffUsers\6574114\EhubResults"
-    #                     r"\StorageOffshore\20241107_Results_HighTRL_SameCapex\DataSample20241107105328.csv")
-    # emission_results_path = (r"\\ad.geo.uu.nl\Users\StaffUsers\6574114\EhubResults"
-    #                     r"\StorageOffshore\20241107_Results_HighTRL_SameCapex\Summary_processed.xlsx")
+    sample_data_path = (r"\\ad.geo.uu.nl\Users\StaffUsers\6574114\EhubResults"
+                        r"\StorageOffshore\20241112_Results_h2_market\DataSample20241112092809.csv")
+    emission_results_path = (r"\\ad.geo.uu.nl\Users\StaffUsers\6574114\EhubResults"
+                        r"\StorageOffshore\20241112_Results_h2_market\Summary_processed.xlsx")
 
 
     # Paths
@@ -58,11 +58,11 @@ if __name__ == '__main__':
 
     # Run model
     workers = os.cpu_count()
-    #
-    # with (concurrent.futures.ProcessPoolExecutor(max_workers=int(workers/1.8)) as
-    #       executor):
-    #     futures = [executor.submit(run_model_from_sample_emission_reduction, input_data_path, f, test_periods, file_lock) for _, f in sample.iterrows()]
 
-    for idx, f in sample.iterrows():
-        run_model_from_sample_emission_reduction(input_data_path, f, test_periods, file_lock)
+    with (concurrent.futures.ProcessPoolExecutor(max_workers=int(workers/1.8)) as
+          executor):
+        futures = [executor.submit(run_model_from_sample_emission_reduction, input_data_path, f, test_periods, file_lock) for _, f in sample.iterrows()]
+
+    # for idx, f in sample.iterrows():
+    #     run_model_from_sample_emission_reduction(input_data_path, f, test_periods, file_lock)
 
