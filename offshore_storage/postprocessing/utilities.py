@@ -7,7 +7,7 @@ import pandas as pd
 from matplotlib import pyplot as plt
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.tree import DecisionTreeClassifier
-
+from sklearn.preprocessing import LabelEncoder
 
 def get_relevant_cases(t, d, tecs):
     relevant_cases = []
@@ -96,7 +96,7 @@ def rename_vars(vars):
 
 
 def fit_cost_pruning_tree(x_train, y_train, x_test, y_test, dir, file_extention,
-                          class_names, do_max_nodes = 0):
+                          label_encoder, do_max_nodes = 0):
 
     dtree = DecisionTreeClassifier()
     path = dtree.cost_complexity_pruning_path(x_train, y_train)
@@ -125,14 +125,16 @@ def fit_cost_pruning_tree(x_train, y_train, x_test, y_test, dir, file_extention,
     ax.legend()
     plt.savefig(dir / Path("DT_Accuracy" + file_extention + ".jpg"), dpi=400)
 
-
+    y_train = label_encoder.inverse_transform(y_train)
+    new_label_encoder = LabelEncoder()
+    y_train = new_label_encoder.fit_transform(y_train)
     clf = DecisionTreeClassifier(random_state=0, ccp_alpha=max_alpha)
     clf.fit(x_train, y_train)
 
     viz_model = dtreeviz.model(clf, np.array(x_train), np.array(y_train),
                                target_name="target",
                                feature_names=list(x_train.columns),
-                               class_names=class_names)
+                               class_names=new_label_encoder.classes_)
 
     v = viz_model.view()
     v.save(str(dir / Path("DT_" + file_extention + ".svg")))
@@ -148,7 +150,7 @@ def fit_cost_pruning_tree(x_train, y_train, x_test, y_test, dir, file_extention,
             viz_model = dtreeviz.model(clf, np.array(x_train), np.array(y_train),
                                        target_name="target",
                                        feature_names=list(x_train.columns),
-                                       class_names=class_names)
+                                       class_names=new_label_encoder.classes_)
 
             v = viz_model.view()
             v.save(str(dir / Path("DT_max_nodes" + str(max_nodes) + file_extention + ".svg")))
