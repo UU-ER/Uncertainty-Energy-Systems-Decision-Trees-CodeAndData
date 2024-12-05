@@ -14,13 +14,14 @@ import matplotlib.pyplot as plt
 import matplotlib.cm as cm
 from sklearn.tree import plot_tree
 from mpl_toolkits.axes_grid1 import Divider, Size
+from sklearn.metrics import accuracy_score
 
 from offshore_storage.postprocessing.utilities import (get_relevant_cases, \
     write_summary_stats, determine_feature_importances, rename_columns, rename_vars,
                                                        fit_cost_pruning_tree)
 
 # SETTINGS
-threshold = 0.02
+threshold = 0.01
 do_preprocessing = 0
 
 dependent_vars_selection = ["Battery_installed", "Electrolyzer_offshore_installed",
@@ -38,7 +39,7 @@ dependent_vars_size = ["hydrogenOffshore", "electricityOffshore",
                        "Storage_Battery_cap_discharge"]
 
 independent_vars = ["ss", "os", "d", "conv_cost", "conv_cap", "value_h2",
-                    "size_h2_market","h2_intake",
+                    "size_h2_market","h2_intake", "cy",
            "on_offshore_connection",
            "Storage_Battery-unit_capex", "Storage_Battery-capex_charging_power",
            "Electrolyzer_offshore-unit_capex",
@@ -72,6 +73,9 @@ if do_preprocessing:
                                 dependent_vars_selection]
 
     x = data[independent_vars]
+    x = pd.get_dummies(x, columns=['cy'], prefix='Cy',
+                                     drop_first=False)
+
     y_selection = data[dependent_vars_selection]
     y_size = data[dependent_vars_size]
     y_tec_combinations = y_selection.apply(
@@ -137,8 +141,13 @@ rf_model_combinations = determine_feature_importances(x_train,
                                                       results_dir,
                                                       "tec_combinations")
 
+pred_tec_combs = rf_model_combinations.predict(data_test["x"])
+accuracy = accuracy_score(y_test, pred_tec_combs)
+
+
+
 #
-clf = DecisionTreeClassifier(random_state=0, max_leaf_nodes=5)
+clf = DecisionTreeClassifier(random_state=0, max_leaf_nodes=7)
 clf.fit(x_train, y_train)
 
 tree = clf.tree_
@@ -160,32 +169,34 @@ other = 0.05
 
 for node_id in range(tree.node_count):
     print(node_id)
-    if (tree.children_left[node_id] == tree.children_right[node_id]) or (node_id==0):
-        # Get the counts of each class in the node
-        p_data = {}
-        n_samples = tree.n_node_samples[node_id]
-        p_data["fraction"] = [float(i) for i in tree.value[node_id][0]]
-        p_data["categories"] = [str(i) for i in categories_used]
+    # Get the counts of each class in the node
+    p_data = {}
+    n_samples = tree.n_node_samples[node_id]
+    p_data["fraction"] = [float(i) for i in tree.value[node_id][0]]
+    p_data["categories"] = [str(i) for i in categories_used]
 
-        df_p_data = pd.DataFrame(p_data).fillna(0).sort_values(by="fraction",
-                                                            ascending=False)
+    df_p_data = pd.DataFrame(p_data).fillna(0).sort_values(by="fraction",
+                                                        ascending=False)
 
-        df_p_data["counts"] = n_samples * df_p_data["fraction"]
-        below_threshold_count = df_p_data[df_p_data["fraction"] < other].sum()
-        below_threshold_count["categories"] = "Other"
-        df_p_data = df_p_data[df_p_data["fraction"] >= other]
-        df_p_data = pd.concat([df_p_data, pd.DataFrame(below_threshold_count).T])
+    df_p_data["counts"] = n_samples * df_p_data["fraction"]
+    df_p_data.to_excel(results_dir / Path("tree_plots/counts_node" + str(node_id)
+                                          +".xlsx"))
+    below_threshold_count = df_p_data[df_p_data["fraction"] < other].sum()
+    below_threshold_count["categories"] = "Other"
+    df_p_data = df_p_data[df_p_data["fraction"] >= other]
+    df_p_data = pd.concat([df_p_data, pd.DataFrame(below_threshold_count).T])
 
-        bar_colors = [category_to_color[category] for category in df_p_data["categories"]]
+    bar_colors = [category_to_color[category] for category in df_p_data["categories"]]
 
-        # Plot a bar chart for this node
-        plt.figure(figsize=(8, 6))
-        plt.bar(df_p_data["categories"], df_p_data["counts"], color=bar_colors)
-        plt.xticks(rotation=90, ha='right')
-        plt.title(f"Node {node_id}")
-        plt.ylim([0, 700])
-        plt.tight_layout()
-        plt.savefig(results_dir / Path("tree_plots/counts_node" + str(node_id) +".svg"))
+    # Plot a bar chart for this node
+    plt.figure(figsize=(8, 6))
+    plt.bar(df_p_data["categories"], df_p_data["counts"], color=bar_colors)
+    plt.xticks(rotation=90, ha='right')
+    plt.title(f"Node {node_id}")
+    plt.ylim([0, 700])
+    plt.tight_layout()
+    plt.savefig(results_dir / Path("tree_plots/counts_node" + str(node_id) +".svg"))
+
 
 
 
@@ -236,10 +247,12 @@ for tec in dependent_vars_size:
     tec_selected_train = data_train[('tec_size', tec)] > 0.1
     tec_selected_test = data_test[('tec_size', tec)] > 0.1
 
-    x_train = data_train["x"][tec_selected_train]
-    x_test = data_test["x"][tec_selected_test]
+    # x_train = data_train["x"][tec_selected_train]
+    x_train = data_train["x"]
+    x_train = x_train.loc[tec_selected_train, ~data_train["x"].columns.str.startswith(
+        'Cy_')]
     y_train = data_train[('tec_size', tec)][tec_selected_train]
-    y_test = data_test[('tec_size', tec)][tec_selected_test]
+    # y_test = data_test[('tec_size', tec)][tec_selected_test]
 
     rf = RandomForestRegressor(n_estimators=100, random_state=42)
     rf.fit(x_train, y_train)
@@ -248,19 +261,23 @@ for tec in dependent_vars_size:
     importances = rf.feature_importances_
     forest_importances = pd.Series(importances, index=x_train.columns).sort_values(
         ascending=False).cumsum()
-    independent_vars_reg = list(forest_importances[forest_importances <= 0.9].index)
+    independent_vars_reg = list(forest_importances[forest_importances <= 0.8].index)
     if len(independent_vars_reg) <= 3:
+        # Prevent underfitting
         independent_vars_reg = list(forest_importances.index)[:3]
-    elif len(independent_vars_reg) >= 8:
+    if len(independent_vars_reg) >= 8:
+        # Prevent overfitting
         independent_vars_reg = list(forest_importances.index)[:3]
 
     x_train = sm.add_constant(x_train)
+
     ols_model_individual_sizing[tec] = sm.OLS(y_train, x_train[independent_vars_reg]).fit()
     summary_df = pd.DataFrame({
         "Coefficient": ols_model_individual_sizing[tec].params,
+        "Normalized coefficient": ols_model_individual_sizing[tec].params / max(y_train),
         "t-value": ols_model_individual_sizing[tec].tvalues
     })
-    summary_df.to_excel(results_dir / ("OLS_results_" + tec + ".xlsx"))
+    summary_df.to_excel(results_dir / ("OLS_results" + tec + ".xlsx"))
     print(tec)
     print(summary_df)
 
@@ -269,6 +286,7 @@ for tec in dependent_vars_size:
 test_predictions = data_test
 
 pred_tec_combs = rf_model_combinations.predict(test_predictions["x"])
+
 
 test_predictions[("predictions", "tec_combinations")] = label_encoder.inverse_transform(pred_tec_combs)
 

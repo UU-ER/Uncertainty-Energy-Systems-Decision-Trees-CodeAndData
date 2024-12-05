@@ -16,29 +16,37 @@ def get_relevant_cases(t, d, tecs):
         prio_1 = run_all[run_all["Priority"] == "1"]
         cost_prio1 = prio_1["total_npv"].iloc[0]
 
+        prio_2 = run_all[run_all["Priority"] != "1"]
+        prio_2 = prio_2[prio_2["total_npv"] <= cost_prio1 + abs(cost_prio1)*t]
 
+
+        if len(prio_2) > 0:
+            prio_2 = prio_2[min(prio_2[tecs].sum(axis=1)) == prio_2[tecs].sum(axis=1)]
+            prio_2 = prio_2[prio_2["total_npv"] == min(prio_2["total_npv"])]
+            case = prio_2.copy(deep=True)
+        else:
+            case = prio_1.copy(deep=True)
+
+        # CODE RELEVANCE
         tecs_installed = prio_1["tecs installed"].iloc[0].replace("'","").strip("("")").split(", ")
         for tec in tecs:
-            print(tec)
-            prio_1[tec.replace("_installed", "_relevant")] = 0
+            case[tec.replace("_installed", "_relevant")] = 0
 
         for tec in tecs_installed:
-            print(tec)
             tec = tec.replace(",", "")
 
             # Get runs where technology is not installed
-            prio2 = run_all[run_all["Priority"] != "1"]
-            runs_tec_not_installed = prio2[prio2[tec + "_installed"] == 0]
+            runs_tec_not_installed = prio_2[prio_2[tec + "_installed"] == 0]
 
 
             if len(runs_tec_not_installed["total_npv"])>0:
                 if min(runs_tec_not_installed["total_npv"]) >= cost_prio1 + abs(
                         cost_prio1)*t:
-                    prio_1[tec + "_relevant"] = 1
+                    case[tec + "_relevant"] = 1
             else:
-                prio_1[tec + "_relevant"] = 1
+                case[tec + "_relevant"] = 1
 
-        relevant_cases.append(prio_1)
+        relevant_cases.append(case)
     rel = pd.concat(relevant_cases)
     return rel
 
@@ -67,7 +75,7 @@ def determine_feature_importances(X_train, y_train, dir, file_extention):
 
     forest_importances.sort_values().to_excel(dir / Path(
         "FeatureImportances_RF"+ file_extention + ".xlsx"))
-    forest_importances.sort_values().tail(5).round(4).to_latex(
+    forest_importances.sort_values().round(4).to_latex(
         buf=dir / Path("FeatureImportances_RF"+ file_extention + ".tex"),
         caption="Top-five feature importance for " + file_extention.replace("_",
                                                                        " ").lower())
