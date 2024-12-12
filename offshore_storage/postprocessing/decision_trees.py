@@ -239,11 +239,36 @@ for tec in dependent_vars_size:
     summary_df = pd.DataFrame({
         "Coefficient": ols_model_individual_sizing[tec].params,
         "Normalized coefficient": ols_model_individual_sizing[tec].params / max(y_train),
-        "t-value": ols_model_individual_sizing[tec].tvalues
+        "t-value": ols_model_individual_sizing[tec].tvalues,
+        "SD": ols_model_individual_sizing[tec].bse,
+        "Normalized SD": ols_model_individual_sizing[tec].bse / max(y_train)
     })
     summary_df.to_excel(results_dir / ("OLS_results" + tec + ".xlsx"))
     print(tec)
+    #
+    # if tec in ["H2_Cavern_size", "FuelCell_size", "H2_Cavern_cap_charge",
+    #                "H2_Cavern_cap_discharge"]:
+    #     print(tec)
+    #     summary_dct = {}
+    #     for par in x_train:
+    #         if par != "const":
+    #             x = x_train[par]
+    #             x = sm.add_constant(x)
+    #
+    #             y = y_train
+    #             ols_model = sm.OLS(y, x).fit()
+    #
+    #             summary_dct[par] = {
+    #                 "Coefficient": ols_model.params[1],
+    #                 "Normalized coefficient": ols_model.params[1] / max(y),
+    #                 "t-value": ols_model.tvalues[1],
+    #                 "R2": ols_model.rsquared
+    #             }
+    #     summary_df = pd.DataFrame(summary_dct).T
+    #     summary_df = summary_df.sort_values(by=["R2"])
+    #     summary_df.to_excel(results_dir / ("OLS_results" + tec + ".xlsx"))
     print(summary_df)
+
 
 
 # CHECK PREDICTION

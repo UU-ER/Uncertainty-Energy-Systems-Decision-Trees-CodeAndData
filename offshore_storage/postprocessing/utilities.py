@@ -223,6 +223,11 @@ def preprocessing(dir, independent_vars, dependent_vars_selection, dependent_var
                          merge(y_size, left_index=True, right_index=True).
                          merge(y_tec_combinations, left_index=True, right_index=True)
                          )
+
+    # Fix H2 pipeline sizes
+    data_preprocessed[('tec_size', 'hydrogenOffshore')] = data_preprocessed[(
+        'tec_size', 'Electrolyzer_offshore_size')] * 0.655
+
     data_preprocessed=data_preprocessed.set_index([("run_info", "run")])
     return data_preprocessed
 

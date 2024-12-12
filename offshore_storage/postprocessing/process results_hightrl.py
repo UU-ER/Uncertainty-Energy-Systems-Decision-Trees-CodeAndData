@@ -78,8 +78,15 @@ def process_case(case_path, row):
         df_case = extract_datasets_from_h5group(hdf_file["design/networks"])
     df_case = pd.DataFrame(df_case).T
     df_sizes = df_case.groupby(level=[1, 3]).sum()
-    netw_s = {netw: df_sizes.loc[(netw, "size")].values[0] / 2 for netw in
-              set(df_case.index.get_level_values(1))}
+
+    netw_s = {}
+    for netw in set(df_case.index.get_level_values(1)):
+        if netw.contains("electricity"):
+            factor = 2
+        else:
+            factor = 1
+
+        netw_s[netw] = df_sizes.loc[(netw, "size")].values[0] / factor
     netw_dict[case_path] = netw_s
 
     # Technology sizes

@@ -10,6 +10,8 @@ folder_path = Path("C:/Users/6574114/OneDrive - Universiteit Utrecht/Offshore "
                 "Storage_Full Paper/Results/all_cys/20241112/")
 path_ranges = Path("C:/Users/6574114/PycharmProjects/PyHubProductive/offshore_storage"
                 "/data/DataRanges_Sampling.xlsx")
+results_dir = Path("C:/Users/6574114/OneDrive - Universiteit Utrecht/Offshore "
+                   "Storage_Full Paper/Results/all_cys/20241112")
 
 # List to store extracted strings
 extracted_strings = []
@@ -60,19 +62,26 @@ for i, file_name in enumerate(files):
         how="left"
     )
     ols_coeff["Coeff_norm"] = ols_coeff["Normalized coefficient"] * ols_coeff["Range"]
+    ols_coeff["SD_norm"] = ols_coeff["Normalized SD"] * ols_coeff["Range"]
     ols_coeff["Coeff_norm_abs"] = abs(ols_coeff["Coeff_norm"])
     ols_coeff = ols_coeff.sort_values(by="Coeff_norm_abs", ascending=True)
 
     # Plot on the corresponding subplot
     ax = axes[i]
-    ax.barh(ols_coeff["Var"], ols_coeff["Coeff_norm"])
+    ax.barh(ols_coeff["Var"], ols_coeff["Coeff_norm"], xerr=ols_coeff["SD_norm"], capsize=5)
     ax.set_title(tec_name)
     ax.set_xlim([-1,1])
+    ax.set_xlabel("")
+    ax.set_ylabel("")
+    ax.set_xticks([])
+    ax.set_yticks([])
+    ax.tick_params(axis='both', which='both', length=0)
+
+
+    print(ols_coeff)
 
 
 # Display the figure
 plt.suptitle("Normalized Coefficients for Each Technology", fontsize=16)
-plt.show()
-
-plt.savefig()
+plt.savefig(results_dir / "OLS_results_nolabels.svg")
 
