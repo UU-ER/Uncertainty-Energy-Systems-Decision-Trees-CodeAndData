@@ -11,6 +11,7 @@ from sklearn.metrics import accuracy_score
 import dtreeviz
 from sklearn.tree import plot_tree
 from sklearn import tree
+from sklearn.metrics import ConfusionMatrixDisplay
 
 from offshore_storage.postprocessing.utilities import (write_summary_stats,
                                                        determine_feature_importances,
@@ -136,8 +137,8 @@ plot_tree(
 
 
 # SHOW COST MARKUP
-cap = data_preprocessed["cap"]["run_info"]
-em_red = data_preprocessed["em_red"]["run_info"]
+cap = pd.DataFrame(data_preprocessed["cap"]["run_info"]["total_npv"])
+em_red = pd.DataFrame(data_preprocessed["em_red"]["run_info"]["total_npv"])
 cap.columns = ["cost_cap"]
 em_red.columns = ["cost_em_red"]
 
@@ -274,7 +275,21 @@ for tec in dependent_vars_size:
 # CHECK PREDICTION
 test_predictions = data_test
 
-pred_tec_combs = rf_model_combinations.predict(test_predictions["x"])
+pred_tec_combs = dt_model_combinations.predict(test_predictions["x"])
+pred_tec_combs = label_encoder.inverse_transform(pred_tec_combs)
+actual_tec_combs = label_encoder.inverse_transform(data_test[('tec_combinations',
+                                                              "encoded")])
+
+fig, ax = plt.subplots(figsize=(10, 10))
+
+disp = ConfusionMatrixDisplay.from_predictions(actual_tec_combs,
+                                        pred_tec_combs,
+                                        cmap=plt.cm.Blues,
+                                       ax=ax)
+
+ax.tick_params(axis='x', labelrotation=90)
+fig.tight_layout()
+fig.savefig(results_dir / "ConfusionMatrix.svg")
 
 
 test_predictions[("predictions", "tec_combinations")] = label_encoder.inverse_transform(pred_tec_combs)

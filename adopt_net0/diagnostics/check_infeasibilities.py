@@ -36,4 +36,4 @@ def get_infeasible_constraints(m, tolerance=1e-3):
                     infeasibility = infeasibility + (body_value - ub)
 
         if infeasible:
-            logger.info(constr.name + " is infeasible by " + str(infeasibility))
+            print(constr.name + " is infeasible by " + str(infeasibility))
