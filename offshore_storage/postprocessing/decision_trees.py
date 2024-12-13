@@ -153,6 +153,15 @@ costs['diff_norm'].hist(bins=100, color='skyblue', edgecolor='black')
 
 costs = costs.join(data_preprocessed["cap"]["x"], how="left", validate="1:1")
 
+
+plt.figure()
+plt.hist(costs['diff_norm'], bins=20, color='blue',
+            alpha=0.7, edgecolor='black'
+        )
+
+plt.savefig(results_dir / "Hist_Emission_reduction_diff.svg")
+
+
 dt_model_cost_diff = DecisionTreeRegressor(random_state=0, max_depth=3)
 dt_model_cost_diff.fit(costs[data_preprocessed["cap"]["x"].columns], costs['diff_norm'])
 
@@ -292,13 +301,13 @@ fig.tight_layout()
 fig.savefig(results_dir / "ConfusionMatrix.svg")
 
 
-test_predictions[("predictions", "tec_combinations")] = label_encoder.inverse_transform(pred_tec_combs)
+test_predictions[("predictions", "tec_combinations_dt")] = pred_tec_combs
 
 for tec in dependent_vars_selection:
     test_predictions[("predictions", tec)] = 0
 
 for idx, row in test_predictions.iterrows():
-    tec_comb = row[("predictions", "tec_combinations")].split(", ")
+    tec_comb = row[("predictions", "tec_combinations_dt")].split(", ")
     tec_comb = [t + "_relevant" for t in tec_comb]
     for t in tec_comb:
         test_predictions.loc[idx, ("predictions", t)] = 1
@@ -306,6 +315,9 @@ for idx, row in test_predictions.iterrows():
 for tec in dependent_vars_size:
     test_predictions[("predictions", tec)] = ols_model_individual_sizing[
         tec].predict(test_predictions["x"][ols_model_individual_sizing[tec].params.index])
+
+    test_predictions[("predictions", tec)][test_predictions[("predictions", tec)]<=0]\
+        = 0
 
     tec_rel = tec.replace("_size", "")
     tec_rel = tec_rel.replace("hydrogenOffshore", "Electrolyzer_offshore")
@@ -316,6 +328,16 @@ for tec in dependent_vars_size:
     if tec_rel != "electricityOffshore_relevant":
         size_tec = test_predictions[("predictions", tec_rel)]
         test_predictions.loc[size_tec == 0, ("predictions", tec)] = 0
+
+test_predictions[("predictions", "Battery_cap_charge")][test_predictions[("predictions", "Battery_size")]<=0]\
+        = 0
+test_predictions[("predictions", "Battery_cap_discharge")][test_predictions[("predictions", "Battery_size")]<=0]\
+        = 0
+test_predictions[("predictions", "Battery_offshore_cap_charge")][test_predictions[("predictions", "Battery_size")]<=0]\
+        = 0
+test_predictions[("predictions", "Battery_offshore_cap_discharge")][test_predictions[(
+    "predictions", "Battery_offshore_size")]<=0]\
+        = 0
 
 for tec in dependent_vars_selection:
     test_predictions[("errors_selection_abs", tec)] = (test_predictions[("predictions",
