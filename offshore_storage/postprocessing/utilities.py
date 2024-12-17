@@ -188,7 +188,7 @@ def preprocessing(dir, independent_vars, dependent_vars_selection, dependent_var
     dependent_vars_selection = [i.replace("_installed", "_relevant") for i in
                                 dependent_vars_selection]
 
-    run_info = pd.DataFrame(data[["run", "total_npv"]])
+    run_info = pd.DataFrame(data[["run", "total_npv", "demand"]])
     run_info["result_path"] = data.index
     x = data[independent_vars]
     x = pd.get_dummies(x, columns=['cy'], prefix='Cy',

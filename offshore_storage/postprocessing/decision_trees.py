@@ -139,6 +139,7 @@ plot_tree(
 # SHOW COST MARKUP
 cap = pd.DataFrame(data_preprocessed["cap"]["run_info"]["total_npv"])
 em_red = pd.DataFrame(data_preprocessed["em_red"]["run_info"]["total_npv"])
+demand = pd.DataFrame(data_preprocessed["em_red"]["run_info"]["demand"])
 cap.columns = ["cost_cap"]
 em_red.columns = ["cost_em_red"]
 
@@ -152,18 +153,35 @@ costs["diff_norm"] = costs["diff"] / costs["cost_cap"].mean()
 costs['diff_norm'].hist(bins=100, color='skyblue', edgecolor='black')
 
 costs = costs.join(data_preprocessed["cap"]["x"], how="left", validate="1:1")
+costs = costs.join(demand, how="left", validate="1:1")
+costs["diff_spec"] = costs["diff"] / costs["demand"]
 
 
-plt.figure()
-plt.hist(costs['diff_norm'], bins=20, color='blue',
-            alpha=0.7, edgecolor='black'
-        )
+len(costs[costs["diff_spec"] == 0]) / len(costs["diff_spec"])
+len(costs[costs["diff_spec"] <= 5]) / len(costs["diff_spec"])
 
-plt.savefig(results_dir / "Hist_Emission_reduction_diff.svg")
+for target in ['diff_norm', 'diff_perc', 'diff', 'diff_spec']:
+    plt.figure()
+    fig, axs = plt.subplots(1, 2)
+    values = costs[target]
+
+    cut_off = values.mean() + values.std()
+
+    values_larger10 = values[values >= cut_off]
+    values = values[values <= cut_off]
+    axs[0].hist(values, bins=20, color='blue',
+                alpha=1
+            )
+
+    axs[1].hist(values_larger10, bins=20, color='blue',
+                alpha=1
+            )
+
+    plt.savefig(results_dir / ("Hist_Emission_reduction_"+target+".svg"))
 
 
 dt_model_cost_diff = DecisionTreeRegressor(random_state=0, max_depth=3)
-dt_model_cost_diff.fit(costs[data_preprocessed["cap"]["x"].columns], costs['diff_norm'])
+dt_model_cost_diff.fit(costs[data_preprocessed["cap"]["x"].columns], costs['diff_spec'])
 
 text_representation = tree.export_text(dt_model_cost_diff,
                            feature_names=data_preprocessed["cap"]["x"].columns)
@@ -174,7 +192,7 @@ tree.plot_tree(dt_model_cost_diff,
                    feature_names=data_preprocessed["cap"]["x"].columns,
                    filled=True)
 
-viz_model = dtreeviz.model(dt_model_cost_diff, np.array(costs[data_preprocessed["cap"]["x"].columns]), np.array(costs['diff_norm']),
+viz_model = dtreeviz.model(dt_model_cost_diff, np.array(costs[data_preprocessed["cap"]["x"].columns]), np.array(costs['diff_spec']),
                            target_name="target",
                            feature_names=data_preprocessed["cap"]["x"].columns)
 
