@@ -13,9 +13,9 @@ from adopt_net0.model_construction.construct_balances import construct_nodal_ene
 if __name__ == '__main__':
 
     cases = Path("//ad.geo.uu.nl//Users//StaffUsers//6574114//EhubResults"
-                 "//StorageOffshore//20241112_Results_h2_market//Summary_recoded.xlsx")
+                 "//StorageOffshore//20241217//Summary_recoded.xlsx")
     result_path = Path("//ad.geo.uu.nl//Users//StaffUsers//6574114//EhubResults"
-                 "//StorageOffshore//20241112_Results_h2_market_storage_requirements")
+                 "//StorageOffshore//20241217_storage_requirements")
     input_data_path = Path("offshore_storage/model_calculate_storage_requirements")
 
     # Get cases

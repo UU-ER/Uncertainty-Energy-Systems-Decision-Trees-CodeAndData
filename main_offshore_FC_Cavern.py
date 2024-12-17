@@ -18,7 +18,7 @@ if __name__ == '__main__':
     test_periods = 0
 
     result_path = Path(r"\\ad.geo.uu.nl\Users\StaffUsers\6574114\EhubResults"
-                       r"\StorageOffshore\20241112_Results_h2_market_FC_Cavern")
+                       r"\StorageOffshore\20241217_FC_Cavern")
     path_ranges = "./offshore_storage/data/DataRanges_Sampling_FC_Cavern.xlsx"
     # Sample
     time_stamp = str(datetime.datetime.fromtimestamp(time.time()).strftime(

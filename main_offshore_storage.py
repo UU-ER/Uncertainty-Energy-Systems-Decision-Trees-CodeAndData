@@ -18,13 +18,15 @@ if __name__ == '__main__':
     test_periods = 0
 
     result_path = Path(r"\\ad.geo.uu.nl\Users\StaffUsers\6574114\EhubResults"
-                       r"\StorageOffshore\20241112_Results_h2_market")
+                       r"\StorageOffshore\20241217")
     path_ranges = "./offshore_storage/data/DataRanges_Sampling.xlsx"
     # Sample
     time_stamp = str(datetime.datetime.fromtimestamp(time.time()).strftime(
         "%Y%m%d%H%M%S"))
 
-    sample_data_path = sample(n, time_stamp, "DataSample", path_ranges)
+    # sample_data_path = sample(n, time_stamp, "DataSample", path_ranges)
+    sample_data_path = (r"\\ad.geo.uu.nl\Users\StaffUsers\6574114\EhubResults"
+                        r"\StorageOffshore\20241217\DataSample20241112092809.csv")
 
     # Paths
     input_data_path = Path("offshore_storage/model_input_high_trl")

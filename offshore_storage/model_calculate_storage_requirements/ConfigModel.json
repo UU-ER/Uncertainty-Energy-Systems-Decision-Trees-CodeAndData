@@ -203,11 +203,11 @@
         },
         "save_summary_path": {
             "description": "Path to save the summary file path to.",
-            "value": "//ad.geo.uu.nl//Users/StaffUsers/6574114/EhubResults/StorageOffshore/20241112_Results_h2_market_storage_requirements"
+            "value": "//ad.geo.uu.nl//Users/StaffUsers/6574114/EhubResults/StorageOffshore/20241217_storage_requirements"
         },
         "save_path": {
             "description": "Option to define the save path.",
-            "value": "//ad.geo.uu.nl//Users/StaffUsers/6574114/EhubResults/StorageOffshore/20241112_Results_h2_market_storage_requirements"
+            "value": "//ad.geo.uu.nl//Users/StaffUsers/6574114/EhubResults/StorageOffshore/20241217_storage_requirements"
         },
         "case_name": {
             "description": "Option to define a case study name that is added to the results folder name.",
