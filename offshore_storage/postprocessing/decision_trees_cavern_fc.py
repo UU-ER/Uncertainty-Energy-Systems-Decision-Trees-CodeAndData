@@ -66,7 +66,7 @@ for key in root:
         data_preprocessed[key] = preprocessing(dir[key], independent_vars, dependent_vars_selection, dependent_vars_size)
         data_preprocessed[key].to_excel(root[key]/ "Summary_recoded.xlsx")
         write_summary_stats(data_preprocessed[key]["tec_selection"], results_dir,
-                            "SummaryStats_" + key)
+                            "SummaryStats_Cavern_FC" + key)
     else:
         data_preprocessed[key] = pd.read_excel(root[key] / "Summary_recoded.xlsx",
                                           header=[0,1],
@@ -117,4 +117,73 @@ dt_model_combinations = fit_cost_pruning_tree(x_train, y_train, x_test, y_test,
 pred_tec_combs = dt_model_combinations.predict(data_test["x"])
 accuracy = accuracy_score(y_test, pred_tec_combs)
 print("Accuracy DT model: " + str(accuracy))
+
+
+# 3 PREDICT TECHNOLOGY SIZES
+rf_model_individual_sizing = {}
+ols_model_individual_sizing = {}
+for tec in dependent_vars_size:
+    tec_selected_train = data_train[('tec_size', tec)] > 0.1
+    tec_selected_test = data_test[('tec_size', tec)] > 0.1
+
+    # x_train = data_train["x"][tec_selected_train]
+    x_train = data_train["x"]
+    x_train = x_train.loc[tec_selected_train, ~data_train["x"].columns.str.startswith(
+        'Cy_')]
+    y_train = data_train[('tec_size', tec)][tec_selected_train]
+    # y_test = data_test[('tec_size', tec)][tec_selected_test]
+
+    rf = RandomForestRegressor(n_estimators=100, random_state=42)
+    rf.fit(x_train, y_train)
+    rf_model_individual_sizing[tec] = rf
+
+    importances = rf.feature_importances_
+    forest_importances = pd.Series(importances, index=x_train.columns).sort_values(
+        ascending=False).cumsum()
+
+    independent_vars_reg = list(forest_importances.index)[:3]
+
+    # independent_vars_reg = list(forest_importances[forest_importances <= 0.8].index)
+    # if len(independent_vars_reg) <= 3:
+    #     # Prevent underfitting
+    #     independent_vars_reg = list(forest_importances.index)[:3]
+    # if len(independent_vars_reg) >= 8:
+    #     # Prevent overfitting
+    #     independent_vars_reg = list(forest_importances.index)[:3]
+
+    x_train = sm.add_constant(x_train)
+
+    ols_model_individual_sizing[tec] = sm.OLS(y_train, x_train[independent_vars_reg]).fit()
+    summary_df = pd.DataFrame({
+        "Coefficient": ols_model_individual_sizing[tec].params,
+        "Normalized coefficient": ols_model_individual_sizing[tec].params / max(y_train),
+        "t-value": ols_model_individual_sizing[tec].tvalues,
+        "SD": ols_model_individual_sizing[tec].bse,
+        "Normalized SD": ols_model_individual_sizing[tec].bse / max(y_train)
+    })
+    summary_df.to_excel(results_dir / ("cavern_fuel_cell_OLS_results_" + tec + ".xlsx"))
+    print(tec)
+    #
+    # if tec in ["H2_Cavern_size", "FuelCell_size", "H2_Cavern_cap_charge",
+    #                "H2_Cavern_cap_discharge"]:
+    #     print(tec)
+    #     summary_dct = {}
+    #     for par in x_train:
+    #         if par != "const":
+    #             x = x_train[par]
+    #             x = sm.add_constant(x)
+    #
+    #             y = y_train
+    #             ols_model = sm.OLS(y, x).fit()
+    #
+    #             summary_dct[par] = {
+    #                 "Coefficient": ols_model.params[1],
+    #                 "Normalized coefficient": ols_model.params[1] / max(y),
+    #                 "t-value": ols_model.tvalues[1],
+    #                 "R2": ols_model.rsquared
+    #             }
+    #     summary_df = pd.DataFrame(summary_dct).T
+    #     summary_df = summary_df.sort_values(by=["R2"])
+    #     summary_df.to_excel(results_dir / ("OLS_results" + tec + ".xlsx"))
+    print(summary_df)
 

@@ -99,12 +99,12 @@ for tec in prediction_error:
     cut_off = 2
 
     er = prediction_error[tec]
-    optimal_but_not_predicted = len(er[er == -1])
+    a = len(er[er == -1])
     predicted_but_not_optimal = len(er[er == np.inf])
     values = er[(er != -1) & (er != np.inf)].fillna(0)
     correctly_predicted = len(values)
 
-    values = values[values!=0]
+    # values = values[values!=0]
     values_larger10 = values[values >= cut_off]
     values_smaller_10 = values[values <= -cut_off]
     values = values[(values >= -cut_off) & (values <= cut_off)]
@@ -143,14 +143,17 @@ for tec in prediction_error:
     # Histogram: Values >= 5
     if len(values_larger10) > 0:
         ax_row[3].hist(
-            values_larger10, bins=get_bins(1, values_larger10), color='blue',
+            values_larger10, bins=np.arange(5 - 0.5, 70 +
+                                            0.5, 1), color='blue',
             alpha=0.7, edgecolor='black'
         )
 
     # Align y-axes for all subplots in the row
-    max_y = max(ax.get_ylim()[1] for ax in ax_row)
-    for ax in ax_row:
-        ax.set_ylim(0, max_y)
+    ax_row[0].set_ylim(0, 200)
+    ax_row[1].set_ylim(0, 200)
+    ax_row[2].set_xlim(-5, 5)
+    ax_row[2].set_ylim(0, 200)
+    ax_row[3].set_ylim(0, 5)
 
     idx += 1
 # Save the figure
