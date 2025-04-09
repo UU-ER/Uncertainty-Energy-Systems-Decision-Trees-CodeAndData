@@ -16,6 +16,7 @@ def get_relevant_cases(t, d, tecs):
     for run in d["run"].unique():
         run_all = d[(d["run"] == run)]
         prio_1 = run_all[run_all["Priority"] == "1"]
+        print(run)
         cost_prio1 = prio_1["total_npv"].iloc[0]
 
         prio_2 = run_all[run_all["Priority"] != "1"]
@@ -203,6 +204,21 @@ def preprocessing(dir, independent_vars, dependent_vars_selection, dependent_var
                                       apply(lambda x: ', '.join(map(str, x)).
                                             replace("_relevant", "")))
     y_tec_combinations.columns = ["label"]
+
+    cf_cols = [col for col in data.columns if col.endswith('_cf')]
+    y_cf = data[cf_cols]
+
+    su_cols = [col for col in data.columns if col.endswith('_su')]
+    y_su = data[su_cols]
+
+    sd_cols = [col for col in data.columns if col.endswith('_sd')]
+    y_sd = data[sd_cols]
+
+    oph_cols = [col for col in data.columns if '_oph_' in col]
+    y_oph = data[oph_cols]
+
+
+
     x.columns = pd.MultiIndex.from_tuples(
         [('x', col) for col in x.columns],
         names=['Type', 'Var'])
@@ -215,6 +231,18 @@ def preprocessing(dir, independent_vars, dependent_vars_selection, dependent_var
     y_tec_combinations.columns = pd.MultiIndex.from_tuples(
         [('tec_combinations', col) for col in y_tec_combinations.columns],
         names=['Type', 'Var'])
+    y_cf.columns = pd.MultiIndex.from_tuples(
+        [('cf', col) for col in y_cf.columns],
+        names=['Type', 'Var'])
+    y_su.columns = pd.MultiIndex.from_tuples(
+        [('su', col) for col in y_su.columns],
+        names=['Type', 'Var'])
+    y_sd.columns = pd.MultiIndex.from_tuples(
+        [('sd', col) for col in y_sd.columns],
+        names=['Type', 'Var'])
+    y_oph.columns = pd.MultiIndex.from_tuples(
+        [('oph', col) for col in y_oph.columns],
+        names=['Type', 'Var'])
     run_info.columns = pd.MultiIndex.from_tuples(
         [('run_info', col) for col in run_info.columns],
         names=['Type', 'Var'])
@@ -222,7 +250,11 @@ def preprocessing(dir, independent_vars, dependent_vars_selection, dependent_var
                          merge(x, left_index=True, right_index=True).
                          merge(y_selection, left_index=True, right_index=True).
                          merge(y_size, left_index=True, right_index=True).
-                         merge(y_tec_combinations, left_index=True, right_index=True)
+                         merge(y_tec_combinations, left_index=True, right_index=True).
+                         merge(y_cf, left_index=True, right_index=True).
+                         merge(y_su, left_index=True, right_index=True).
+                         merge(y_sd, left_index=True, right_index=True).
+                         merge(y_oph, left_index=True, right_index=True)
                          )
 
     # Fix H2 pipeline sizes
