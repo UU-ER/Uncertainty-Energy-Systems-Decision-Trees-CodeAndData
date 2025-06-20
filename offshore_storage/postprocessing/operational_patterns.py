@@ -7,7 +7,7 @@ from offshore_storage.postprocessing.utilities import (preprocessing, rename_var
 
 do_preprocessing = 0
 
-root = Path("//ad.geo.uu.nl/Users/StaffUsers/6574114/EhubResults/StorageOffshore"
+root = Path("//Soliscom.uu.nl/geo/USERS/StaffUsers/6574114/EhubResults/StorageOffshore"
          "/20241112_Results_h2_market/")
 results_dir = Path("C:/Users/6574114/OneDrive - Universiteit Utrecht/Offshore "
                    "Storage_Full Paper/Results/all_cys/20241112")

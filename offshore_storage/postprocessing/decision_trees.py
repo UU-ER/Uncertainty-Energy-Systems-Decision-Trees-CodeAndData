@@ -51,9 +51,9 @@ independent_vars = ["ss", "os", "d", "conv_cost", "conv_cap", "value_h2",
 
 # Path & Load data
 root = {}
-root["cap"] = Path("//ad.geo.uu.nl/Users/StaffUsers/6574114/EhubResults/StorageOffshore"
+root["cap"] = Path("//Soliscom.uu.nl/geo/USERS/StaffUsers/6574114/EhubResults/StorageOffshore"
          "/20241112_Results_h2_market/")
-root["em_red"] = Path("//ad.geo.uu.nl/Users/StaffUsers/6574114/EhubResults"
+root["em_red"] = Path("//Soliscom.uu.nl/geo/USERS/StaffUsers/6574114/EhubResults"
                     "/StorageOffshore/20241112_Results_h2_market_EmRed/")
 results_dir = Path("C:/Users/6574114/OneDrive - Universiteit Utrecht/Offshore "
                    "Storage_Full Paper/Results/all_cys/20241112")

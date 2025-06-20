@@ -55,7 +55,7 @@ independent_vars = ["ss", "os", "d", "conv_cost", "conv_cap", "value_h2", "on_of
            "hydrogenOffshore-gamma"]
 
 # Path & Load data
-root = Path("//ad.geo.uu.nl/Users/StaffUsers/6574114/EhubResults/StorageOffshore"
+root = Path("//Soliscom.uu.nl/geo/USERS/StaffUsers/6574114/EhubResults/StorageOffshore"
          "/Results_Hypercube_wrongH2pipelinedata/")
 results_dir = Path("C:/Users/6574114/OneDrive - Universiteit Utrecht/Offshore "
                    "Storage_Full Paper/Results/")

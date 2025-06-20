@@ -26,7 +26,7 @@ def predict_storage_decision_tree(data, independent_var, dependent_var, case):
 
 
 # Path & Load data
-root = Path("//ad.geo.uu.nl/Users/StaffUsers/6574114/EhubResults/StorageOffshore"
+root = Path("//Soliscom.uu.nl/geo/USERS/StaffUsers/6574114/EhubResults/StorageOffshore"
          "/Results/")
 dir = root / "Summary_processed.xlsx"
 data = pd.read_excel(dir)

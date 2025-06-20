@@ -37,9 +37,9 @@ independent_vars = ["ss", "os", "d", "conv_cost", "conv_cap", "value_h2",
            "hydrogenOffshore-gamma"]
 
 # Path & Load data
-root = Path("//ad.geo.uu.nl/Users/StaffUsers/6574114/EhubResults/StorageOffshore"
+root = Path("//Soliscom.uu.nl/geo/USERS/StaffUsers/6574114/EhubResults/StorageOffshore"
          "/Results_HighTRL_cys_corrected_em_full_sample/")
-root_test = Path("//ad.geo.uu.nl/Users/StaffUsers/6574114/EhubResults/StorageOffshore"
+root_test = Path("//Soliscom.uu.nl/geo/USERS/StaffUsers/6574114/EhubResults/StorageOffshore"
          "/Results_HighTRL_cys_corrected_em_full_sample/")
 results_dir = Path("C:/Users/6574114/OneDrive - Universiteit Utrecht/Offshore "
                    "Storage_Full Paper/Results/all_cys/high_trl")

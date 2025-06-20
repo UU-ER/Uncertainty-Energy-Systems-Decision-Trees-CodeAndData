@@ -7,7 +7,7 @@ import os
 import numpy as np
 
 # Path
-root = Path("//ad.geo.uu.nl/Users/StaffUsers/6574114/EhubResults/StorageOffshore"
+root = Path("//Soliscom.uu.nl/geo/USERS/StaffUsers/6574114/EhubResults/StorageOffshore"
          "/20241112_Results_h2_market/")
 
 
