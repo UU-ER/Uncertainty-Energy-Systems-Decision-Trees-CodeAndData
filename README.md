@@ -7,7 +7,7 @@
 Input data and code for "Exploring uncertainty in energy systems: Using decision trees to assess the future role of onshore and offshore electricity storage and hydrogen infrastructure"
 --------------------------------
 This package contains all input data and code required to run the optimizations
-presented in the paper. Below a short overview of the repository.
+presented in the paper. It also contains aggregated results. Below a short overview of the repository.
 
 - project_files contains data and scripts for pre- and postprocessing of input data
 - adopt_net0 contains version v0.1.4 of AdOpT-NET0
