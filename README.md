@@ -23,4 +23,3 @@ Aggregated results can be found in the results directory:
 - Summary_hydrogen_storage.xlsx contains the aggregated results for the 500 scenarios with extreme parameter values for hydrogen storage+
 - Summary_main_scenarios_emission_reduction.xlsx contains the aggregated results for the 2000 main scenarios but with unlimited backup generation capacity and constrained emissions.
 - The respective .xlsx files with _recoded ending are used to construct figures.
-- 
