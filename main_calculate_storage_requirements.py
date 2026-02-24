@@ -16,7 +16,7 @@ if __name__ == '__main__':
                  "//StorageOffshore//20241217//Summary_recoded.xlsx")
     result_path = Path("//ad.geo.uu.nl//Users//StaffUsers//6574114//EhubResults"
                  "//StorageOffshore//20241217_storage_requirements")
-    input_data_path = Path("offshore_storage/model_calculate_storage_requirements")
+    input_data_path = Path("project_files/model_calculate_storage_requirements")
 
     # Get cases
     cases_df = pd.read_excel(cases, header=[0,1], index_col=0)

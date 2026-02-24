@@ -1,44 +1,25 @@
-[![Documentation Status](https://readthedocs.org/projects/adopt-net0/badge/?version=latest)](https://adopt-net0.readthedocs.io/en/latest/?badge=latest)
-![Testing](https://github.com/UU-ER/AdOpT-NET0/actions/workflows/00publish_tests.yml/badge.svg?branch=main)
-[![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
-[![PyPI version](https://badge.fury.io/py/adopt-net0.svg)](https://pypi.org/project/adopt-net0/)
-[![status](https://joss.theoj.org/papers/12578885161d419241e50c5e745b7a11/status.svg)](https://joss.theoj.org/papers/12578885161d419241e50c5e745b7a11)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.13384688.svg)](https://doi.org/10.5281/zenodo.13384688)
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/b93fd630-6379-4c4f-b77b-96e9ab00f7c4" alt="Adopt_fulllogo" width="300"/>
+</p>
 
-# AdOpT-NET0 - Advanced Optimization Tool for Networks and Energy
+<br><br>
 
-This is a python package to simulate and optimize multi energy systems. It can 
-model conversion technologies and networks for any carrier and optimize the 
-design and operation of a multi energy system.
+Input data and code for "Exploring uncertainty in energy systems: Using decision trees to assess the future role of onshore and offshore electricity storage and hydrogen infrastructure"
+--------------------------------
+This package contains all input data and code required to run the optimizations
+presented in the paper. Below a short overview of the repository.
 
-## Installation
-You can use the standard utility for installing Python packages by executing the
-following in a shell:
+- project_files contains data and scripts for pre- and postprocessing of input data
+- adopt_net0 contains version v0.1.4 of AdOpT-NET0
+- main.py is the main script to run the cost optimizations for all 2000 scenarios
 
-```pip install adopt_net0```
+All main scripts rely heavily on help functions that
+can be found in project_files/utilities
 
-Additionally, you need a [solver installed, that is supported by pyomo](https://pyomo.readthedocs.io/en/stable/solving_pyomo_models.html#supported-solvers)
-(we recommend gurobi, which has a free academic licence).
-
-Note for mac users: The export of the optimization results require a working
-[hdf5 library](https://www.hdfgroup.org/solutions/hdf5/). On windows this should be
-installed by default. On mac, you can install it with homebrew:
-
-```brew install hdf5```
-
-## Usage and documentation
-The documentation and minimal examples of how to use the package can be found 
-[here](https://adopt-net0.readthedocs.io/en/latest/index.html). We also provide a 
-[visualization tool](https://resultvisualization.streamlit.app/) that is compatible 
-with AdOpT-NET0.
-
-## Dependencies
-The package relies heavily on other python packages. Among others this package uses:
-
-- [pyomo](https://github.com/Pyomo/pyomo) for compiling and constructing the model
-- [pvlib](https://github.com/pvlib/pvlib-python) for converting climate data into 
-  electricity output
-- [tsam](https://github.com/FZJ-IEK3-VSA/tsam) for the aggregation of time series
-
-## Credits
-This tool was developed at Utrecht University.
+Aggregated results can be found in the results directory:
+- DataSample_main_scenarios.csv contains the sample of the 2000 main scenarios
+- DataSample_hydrogen_scenarios.csv contains the sample of the 500 scenarios with extreme parameter values for hydrogen storage
+- Summary_main_scenarios.xlsx contains the aggregated results for the 2000 main scenarios
+- Summary_hydrogen_storage.xlsx contains the aggregated results for the 500 scenarios with extreme parameter values for hydrogen storage+
+- Summary_main_scenarios_emission_reduction.xlsx contains the aggregated results for the 2000 main scenarios but with unlimited backup generation capacity and constrained emissions.
+- The respective .xlsx files with _recoded ending are used to construct figures.

@@ -8,7 +8,7 @@ import pandas as pd
 # Specify the folder containing the files
 folder_path = Path("C:/Users/6574114/OneDrive - Universiteit Utrecht/Offshore "
                 "Storage_Full Paper/Results/all_cys/20241112/")
-path_ranges = Path("C:/Users/6574114/PycharmProjects/PyHubProductive/offshore_storage"
+path_ranges = Path("C:/Users/6574114/PycharmProjects/PyHubProductive/project_files"
                 "/data/DataRanges_Sampling.xlsx")
 results_dir = Path("C:/Users/6574114/OneDrive - Universiteit Utrecht/Offshore "
                    "Storage_Full Paper/Results/all_cys/20241112")

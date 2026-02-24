@@ -13,7 +13,7 @@ from sklearn.tree import plot_tree
 from sklearn import tree
 from sklearn.metrics import ConfusionMatrixDisplay
 
-from offshore_storage.postprocessing.utilities import (write_summary_stats,
+from project_files.postprocessing.utilities import (write_summary_stats,
                                                        determine_feature_importances,
                                                        rename_vars,
                                                        fit_cost_pruning_tree,
@@ -55,22 +55,21 @@ root["cap"] = Path("//Soliscom.uu.nl/geo/USERS/StaffUsers/6574114/EhubResults/St
          "/20241112_Results_h2_market/")
 root["em_red"] = Path("//Soliscom.uu.nl/geo/USERS/StaffUsers/6574114/EhubResults"
                     "/StorageOffshore/20241112_Results_h2_market_EmRed/")
-results_dir = Path("C:/Users/6574114/OneDrive - Universiteit Utrecht/Offshore "
-                   "Storage_Full Paper/Results/all_cys/20241112")
-dir = {}
-for key in root:
-    dir[key] = root[key] / "Summary_processed.xlsx"
+results_dir = Path("./results/plots_decision_trees")
 
 # Prepare/get data
 data_preprocessed = {}
 for key in root:
     if do_preprocessing:
+        dir = {}
+        for key in root:
+            dir[key] = root[key] / "Summary_processed.xlsx"
         data_preprocessed[key] = preprocessing(dir[key], independent_vars, dependent_vars_selection, dependent_vars_size)
         data_preprocessed[key].to_excel(root[key]/ "Summary_recoded.xlsx")
         write_summary_stats(data_preprocessed[key]["tec_selection"], results_dir,
                             "SummaryStats_" + key)
     else:
-        data_preprocessed[key] = pd.read_excel(root[key] / "Summary_recoded.xlsx",
+        data_preprocessed[key] = pd.read_excel("./results/Summary_main_scenarios_recoded.xlsx",
                                           header=[0,1],
                                           index_col=0)
 

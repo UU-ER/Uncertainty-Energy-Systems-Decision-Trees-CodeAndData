@@ -10,7 +10,7 @@ import json
 import shutil
 
 import adopt_net0 as adopt
-from offshore_storage.utilities import (run_model_from_sample, sample)
+from project_files.utilities import (run_model_from_sample, sample)
 
 if __name__ == '__main__':
     # main parameters
@@ -19,7 +19,7 @@ if __name__ == '__main__':
 
     result_path = Path(r"./results")
 
-    path_ranges = "./offshore_storage/data/DataRanges_Sampling_FC_Cavern.xlsx"
+    path_ranges = "./project_files/data/DataRanges_Sampling_FC_Cavern.xlsx"
     # Sample
     time_stamp = str(datetime.datetime.fromtimestamp(time.time()).strftime(
         "%Y%m%d%H%M%S"))
@@ -27,11 +27,11 @@ if __name__ == '__main__':
     sample_data_path = sample(n, time_stamp, "DataSample", path_ranges)
 
     # Paths
-    input_data_path = Path("offshore_storage/model_input")
+    input_data_path = Path("project_files/model_input")
 
     # Copy technology data
     adopt.copy_technology_data(input_data_path,
-                               "offshore_storage/data/technology_files")
+                               "project_files/data/technology_files")
 
     # Read samples
     sample = pd.read_csv(sample_data_path, header=[0,1])

@@ -543,7 +543,7 @@ data = data[data["solver_status"]=="optimal"]
 # data["Priority"] = data["Priority"].fillna("1")
 #
 # # Aggregated labels
-# data["Offshore_storage"] = ((data['Storage_Battery_offshore_installed'] > 0)).astype(int)
+# data["project_files"] = ((data['Storage_Battery_offshore_installed'] > 0)).astype(int)
 # data["Onshore_storage"] = data["Storage_Battery_installed"].apply(lambda x: 1 if x > 0.1 else 0)
 # data["Hydrogen_storage"] = ((data['Storage_H2_Cavern_installed'] > 0)).astype(int)
 # data["Hydrogen_export"] = ((data['cost_exports'] < -0.1)).astype(int)

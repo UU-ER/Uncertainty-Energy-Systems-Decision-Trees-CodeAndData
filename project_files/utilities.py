@@ -384,17 +384,17 @@ def determine_time_series(f_demand, f_offshore, f_self_sufficiency, cy):
     s_pv = cap_pv / (cap_pv + cap_wind_onshore)
     s_wind = cap_wind_onshore / (cap_pv + cap_wind_onshore)
 
-    cf_pv = pd.read_csv("./offshore_storage/data/capacity_factors/DE_Solar2030.csv",
+    cf_pv = pd.read_csv("./project_files/data/capacity_factors/DE_Solar2030.csv",
                         sep=",")
     cf_wind_onshore = pd.read_csv(
-        "./offshore_storage/data/capacity_factors/DE_Wind_onshore2030.csv",
+        "./project_files/data/capacity_factors/DE_Wind_onshore2030.csv",
         sep=",")
     cf_wind_offshore = pd.read_csv(
-        "./offshore_storage/data/capacity_factors/DE_Wind_offshore2030.csv",
+        "./project_files/data/capacity_factors/DE_Wind_offshore2030.csv",
         sep=",")
 
 
-    demand = pd.read_csv("./offshore_storage/data/demand/DE_Demand2030.csv", sep=";")
+    demand = pd.read_csv("./project_files/data/demand/DE_Demand2030.csv", sep=";")
     demand_cy = demand[str(int(cy))] * f_demand
     cf_pv = cf_pv[str(int(cy))]
     cf_wind_onshore = cf_wind_onshore[str(int(cy))]
@@ -627,7 +627,7 @@ def sample(n_samples, t, file_name, path_ranges):
     sample_scaled = pd.DataFrame(sample_scaled)
     sample_scaled.columns = var_names
 
-    save_path = "./offshore_storage/data/"+ file_name + t + ".csv"
+    save_path = "./project_files/data/"+ file_name + t + ".csv"
 
     sample_scaled.to_csv(save_path)
 
