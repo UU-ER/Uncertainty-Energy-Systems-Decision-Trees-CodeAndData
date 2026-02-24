@@ -59,11 +59,10 @@ results_dir = Path("./results/plots_decision_trees")
 
 # Prepare/get data
 data_preprocessed = {}
+dir = {}
 for key in root:
     if do_preprocessing:
-        dir = {}
-        for key in root:
-            dir[key] = root[key] / "Summary_processed.xlsx"
+        dir[key] = root[key] / "Summary_processed.xlsx"
         data_preprocessed[key] = preprocessing(dir[key], independent_vars, dependent_vars_selection, dependent_vars_size)
         data_preprocessed[key].to_excel(root[key]/ "Summary_recoded.xlsx")
         write_summary_stats(data_preprocessed[key]["tec_selection"], results_dir,
@@ -196,7 +195,7 @@ viz_model = dtreeviz.model(dt_model_cost_diff, np.array(costs[data_preprocessed[
                            feature_names=data_preprocessed["cap"]["x"].columns)
 
 v = viz_model.view()
-v.save(str(results_dir / Path("DT_cost_diff.svg")))
+# v.save(str(results_dir / Path("DT_cost_diff.svg")))
 
 
 #

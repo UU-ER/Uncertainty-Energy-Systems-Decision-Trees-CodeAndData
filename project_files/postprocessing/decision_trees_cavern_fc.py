@@ -21,7 +21,7 @@ from project_files.postprocessing.utilities import (write_summary_stats,
                                                        plot_fequency_at_node)
 
 # SETTINGS
-do_preprocessing = 1
+do_preprocessing = 0
 
 dependent_vars_selection = ["Battery_installed", "Electrolyzer_offshore_installed",
        "Battery_offshore_installed", "H2_Cavern_installed",
@@ -53,22 +53,21 @@ independent_vars = ["ss", "os", "d", "conv_cost", "conv_cap", "value_h2",
 root = {}
 root["cap"] = Path("//Soliscom.uu.nl/geo/USERS/StaffUsers/6574114/EhubResults/StorageOffshore"
          "/20241112_Results_h2_market_FC_Cavern/")
-results_dir = Path("C:/Users/6574114/OneDrive - Universiteit Utrecht/Offshore "
-                   "Storage_Full Paper/Results/all_cys/20241112")
-dir = {}
-for key in root:
-    dir[key] = root[key] / "Summary_processed.xlsx"
+results_dir = Path("./results/plots_decision_trees")
 
 # Prepare/get data
 data_preprocessed = {}
+dir = {}
+
 for key in root:
     if do_preprocessing:
+        dir[key] = root[key] / "Summary_processed.xlsx"
         data_preprocessed[key] = preprocessing(dir[key], independent_vars, dependent_vars_selection, dependent_vars_size)
         data_preprocessed[key].to_excel(root[key]/ "Summary_recoded.xlsx")
         write_summary_stats(data_preprocessed[key]["tec_selection"], results_dir,
                             "SummaryStats_Cavern_FC" + key)
     else:
-        data_preprocessed[key] = pd.read_excel(root[key] / "Summary_recoded.xlsx",
+        data_preprocessed[key] = pd.read_excel("./results/Summary_main_scenarios_emission_reduction_recoded.xlsx",
                                           header=[0,1],
                                           index_col=0)
 
