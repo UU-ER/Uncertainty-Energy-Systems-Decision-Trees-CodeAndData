@@ -14,20 +14,19 @@ from offshore_storage.utilities import (run_model_from_sample_emission_reduction
 
 if __name__ == '__main__':
     # main parameters
-    test_periods = 0
-    result_path = Path(r"\\ad.geo.uu.nl\Users\StaffUsers\6574114\EhubResults"
-                       r"\StorageOffshore\20241217_EmRed")
+    test_periods = 1
+    result_path = Path(r"./results")
+
     path_ranges = "./offshore_storage/data/DataRanges_Sampling_Emission_Reduction.xlsx"
 
 
-    sample_data_path = (r"\\ad.geo.uu.nl\Users\StaffUsers\6574114\EhubResults"
-                        r"\StorageOffshore\20241217\DataSample20241112092809.csv")
+    sample_data_path = ("./offshore_storage/data/DataSample20241112092809.csv")
     emission_results_path = (r"\\ad.geo.uu.nl\Users\StaffUsers\6574114\EhubResults"
                         r"\StorageOffshore\20241217\Summary_processed.xlsx")
 
 
     # Paths
-    input_data_path = Path("offshore_storage/model_input_high_trl")
+    input_data_path = Path("offshore_storage/model_input")
 
     # Copy technology data
     adopt.copy_technology_data(input_data_path,

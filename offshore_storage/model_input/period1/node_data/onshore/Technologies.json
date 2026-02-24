@@ -2,5 +2,5 @@
     "existing": {
         "GasTurbine_simple": 13031.396850000001
     },
-    "new": ["Electrolyzer", "FuelCell", "Storage_Battery", "Storage_CAES", "Storage_H2_Cavern"]
+    "new": ["Electrolyzer", "FuelCell", "Storage_Battery", "Storage_H2_Cavern"]
 }

@@ -1,4 +1,4 @@
 {
     "existing": {},
-    "new": ["Electrolyzer_offshore", "Storage_Battery_offshore", "Storage_OffshorePumpedHydro"]
+    "new": ["Electrolyzer_offshore", "Storage_Battery_offshore"]
 }

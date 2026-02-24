@@ -1,31 +1,65 @@
-# from adopt_net0.model_configuration import ModelConfiguration
+import os
+import pandas as pd
 from pathlib import Path
-import adopt_net0.data_preprocessing as dp
-from adopt_net0.modelhub import ModelHub
-from adopt_net0.result_management.read_results import add_values_to_summary
+import concurrent.futures
+import multiprocessing
+import datetime
+import time
+import json
+import shutil
 
-# Specify the path to your input data
-path = "specify path to input data"
+import adopt_net0 as adopt
+from offshore_storage.utilities import (run_model_from_sample, sample)
 
-# Create template files (comment these lines if already defined)
-dp.create_optimization_templates(path)
-dp.create_montecarlo_template_csv(path)
+if __name__ == '__main__':
+    # main parameters
+    n = 2000
+    test_periods = 0
 
-# Create folder structure (comment these lines if already defined)
-dp.create_input_data_folder_template(path)
+    result_path = Path(r"./results")
+    path_ranges = "./offshore_storage/data/DataRanges_Sampling.xlsx"
+    # Sample
+    time_stamp = str(datetime.datetime.fromtimestamp(time.time()).strftime(
+        "%Y%m%d%H%M%S"))
 
-# Copy technology and network data into folder (comment these lines if already defined)
-dp.copy_technology_data(path, "path to tec data")
-dp.copy_network_data(path, "path to network data")
+    # sample_data_path = sample(n, time_stamp, "DataSample", path_ranges)
+    sample_data_path = ("./offshore_storage/data/DataSample20241112092809.csv")
 
-# Read climate data and fill carried data (comment these lines if already defined)
-dp.load_climate_data_from_api(path)
-dp.fill_carrier_data(path, value=0)
+    # Paths
+    input_data_path = Path("offshore_storage/model_input")
 
-# Construct and solve the model
-pyhub = ModelHub()
-pyhub.read_data(path)
-pyhub.quick_solve()
+    # Copy technology data
+    adopt.copy_technology_data(input_data_path,
+                               "offshore_storage/data/technology_files")
 
-# Add values of (part of) the parameters and variables to the summary file
-add_values_to_summary(Path("path to summary file"))
+    # Read samples
+    sample = pd.read_csv(sample_data_path, header=[0,1])
+
+    # File lock
+    file_lock = multiprocessing.Manager().Lock()
+
+    # Result path creation
+    os.makedirs(result_path, exist_ok=True)
+
+    # Save path to json
+    with open(input_data_path / "ConfigModel.json", "r") as json_file:
+        config = json.load(json_file)
+    config["reporting"]["save_summary_path"]["value"] = result_path.absolute().as_posix()
+    config["reporting"]["save_path"]["value"] = result_path.absolute().as_posix()
+    with open(input_data_path / "ConfigModel.json", "w") as json_file:
+        json.dump(config, json_file, indent=4)
+
+    # Copy sample
+    shutil.copyfile(sample_data_path, result_path / ("DataSample" + time_stamp +
+                                                     ".csv"))
+
+    # Run model
+    workers = os.cpu_count()
+
+    with (concurrent.futures.ProcessPoolExecutor(max_workers=int(workers/1.8)) as
+          executor):
+        futures = [executor.submit(run_model_from_sample, input_data_path, f, test_periods, file_lock) for _, f in sample.iterrows()]
+
+    # for idx, f in sample.iterrows():
+    #     run_model_from_sample(input_data_path, f, test_periods, file_lock)
+

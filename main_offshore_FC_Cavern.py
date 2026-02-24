@@ -17,8 +17,8 @@ if __name__ == '__main__':
     n = 500
     test_periods = 0
 
-    result_path = Path(r"\\ad.geo.uu.nl\Users\StaffUsers\6574114\EhubResults"
-                       r"\StorageOffshore\20241217_FC_Cavern")
+    result_path = Path(r"./results")
+
     path_ranges = "./offshore_storage/data/DataRanges_Sampling_FC_Cavern.xlsx"
     # Sample
     time_stamp = str(datetime.datetime.fromtimestamp(time.time()).strftime(
@@ -27,7 +27,7 @@ if __name__ == '__main__':
     sample_data_path = sample(n, time_stamp, "DataSample", path_ranges)
 
     # Paths
-    input_data_path = Path("offshore_storage/model_input_high_trl")
+    input_data_path = Path("offshore_storage/model_input")
 
     # Copy technology data
     adopt.copy_technology_data(input_data_path,
